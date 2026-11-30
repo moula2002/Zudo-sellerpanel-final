@@ -48,6 +48,13 @@ const Orders = () => {
   const [dateRange, setDateRange] = useState({ start: '', end: '' });
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [updatingStatus, setUpdatingStatus] = useState(false);
+  const [rejectConfirmOrder, setRejectConfirmOrder] = useState(null);
+  const [toastMessage, setToastMessage] = useState(null);
+
+  const showToast = (message, type = 'success') => {
+    setToastMessage({ message, type });
+    setTimeout(() => setToastMessage(null), 3500);
+  };
 
   const getOrderTotal = (order) => {
     if (order.totalAmountWithoutCommissions !== undefined && order.totalAmountWithoutCommissions !== null && Number(order.totalAmountWithoutCommissions) > 0) {
@@ -97,17 +104,38 @@ const Orders = () => {
   };
 
   const updateOrderStatus = async (orderId, newStatus) => {
+    if (updatingStatus) return;
     setUpdatingStatus(true);
     try {
-      await api.post(`/orders/${orderId}/status`, { status: newStatus });
+      const res = await api.post(`/orders/${orderId}/status`, { status: newStatus });
+      const updatedOrder = res.data;
+
+      // Optimistically update frontend state immediately
+      setOrders(prev => prev.map(o => (o._id === orderId ? { ...o, ...updatedOrder, orderStatus: newStatus } : o)));
+      setSelectedOrder(prev => (prev && prev._id === orderId ? { ...prev, ...updatedOrder, orderStatus: newStatus } : prev));
+      
+      if (newStatus === 'Rejected' || newStatus === 'Rejected by Seller') {
+        showToast('Order rejected successfully.', 'success');
+      } else if (newStatus === 'Packed') {
+        showToast('Order accepted and marked as Packed.', 'success');
+      } else {
+        showToast(`Order status updated to ${newStatus}.`, 'success');
+      }
+
       fetchOrders();
-      setSelectedOrder(prev => prev ? { ...prev, orderStatus: newStatus } : null);
     } catch (err) {
       console.error('Failed to update status:', err);
-      alert('Failed to update order status');
+      const errMsg = err.response?.data?.message || err.message || 'Failed to update order status';
+      showToast(errMsg, 'error');
     } finally {
       setUpdatingStatus(false);
+      setRejectConfirmOrder(null);
     }
+  };
+
+  const handleRequestReject = (order, e) => {
+    if (e && e.stopPropagation) e.stopPropagation();
+    setRejectConfirmOrder(order);
   };
 
   const OrderDetailPanel = ({ order, onClose }) => {
@@ -296,7 +324,7 @@ const Orders = () => {
               <Check size={16} /> Accept & Pack
             </button>
             <button
-              onClick={() => updateOrderStatus(order._id, 'Rejected by Seller')}
+              onClick={() => handleRequestReject(order)}
               disabled={updatingStatus}
               style={{
                 flex: 1,
@@ -779,10 +807,7 @@ const Orders = () => {
                             <Check size={14} /> Accept
                           </button>
                           <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              updateOrderStatus(order._id, 'Rejected by Seller');
-                            }}
+                            onClick={(e) => handleRequestReject(order, e)}
                             disabled={updatingStatus}
                             title="Reject Order"
                             style={{
@@ -950,10 +975,7 @@ const Orders = () => {
                       <Check size={14} /> Accept
                     </button>
                     <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        updateOrderStatus(order._id, 'Rejected by Seller');
-                      }}
+                      onClick={(e) => handleRequestReject(order, e)}
                       disabled={updatingStatus}
                       style={{
                         flex: 1,
@@ -1018,6 +1040,129 @@ const Orders = () => {
               onClose={() => setSelectedOrder(null)}
             />
           </div>
+        </div>
+      )}
+
+      {/* REJECT CONFIRMATION MODAL */}
+      {rejectConfirmOrder && (
+        <div 
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0,0,0,0.7)',
+            backdropFilter: 'blur(6px)',
+            zIndex: 1100,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '20px'
+          }}
+          onClick={() => !updatingStatus && setRejectConfirmOrder(null)}
+        >
+          <div 
+            onClick={e => e.stopPropagation()}
+            style={{
+              background: 'var(--card-bg, #1e293b)',
+              border: '1px solid var(--border-color, #334155)',
+              borderRadius: '20px',
+              padding: '28px',
+              width: '100%',
+              maxWidth: '440px',
+              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)',
+              textAlign: 'center'
+            }}
+          >
+            <div style={{
+              width: '56px',
+              height: '56px',
+              borderRadius: '50%',
+              background: 'rgba(239, 68, 68, 0.1)',
+              border: '1px solid rgba(239, 68, 68, 0.2)',
+              color: '#ef4444',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              margin: '0 auto 16px'
+            }}>
+              <XCircle size={28} />
+            </div>
+
+            <h3 style={{ fontSize: '18px', fontWeight: 700, color: 'var(--text-main, #fff)', marginBottom: '8px' }}>
+              Reject Order Confirmation
+            </h3>
+            <p style={{ fontSize: '13px', color: 'var(--text-dim, #94a3b8)', lineHeight: 1.5, marginBottom: '20px' }}>
+              Are you sure you want to reject this order?
+              {rejectConfirmOrder?.orderNumber && (
+                <strong style={{ display: 'block', color: 'var(--text-main, #fff)', marginTop: '4px' }}>
+                  Order #{formatOrderNumber(rejectConfirmOrder)}
+                </strong>
+              )}
+            </p>
+
+            <div style={{ display: 'flex', gap: '12px' }}>
+              <button
+                type="button"
+                onClick={() => setRejectConfirmOrder(null)}
+                disabled={updatingStatus}
+                style={{
+                  flex: 1,
+                  padding: '12px',
+                  borderRadius: '12px',
+                  background: 'rgba(255, 255, 255, 0.05)',
+                  color: 'var(--text-dim, #94a3b8)',
+                  border: '1px solid var(--border-color, #334155)',
+                  fontSize: '13px',
+                  fontWeight: 600,
+                  cursor: 'pointer'
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => updateOrderStatus(rejectConfirmOrder._id, 'Rejected by Seller')}
+                disabled={updatingStatus}
+                style={{
+                  flex: 1,
+                  padding: '12px',
+                  borderRadius: '12px',
+                  background: '#ef4444',
+                  color: 'white',
+                  border: 'none',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  opacity: updatingStatus ? 0.7 : 1
+                }}
+              >
+                {updatingStatus ? 'Rejecting...' : 'Confirm Reject'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TOAST NOTIFICATION */}
+      {toastMessage && (
+        <div style={{
+          position: 'fixed',
+          bottom: '24px',
+          right: '24px',
+          zIndex: 1200,
+          background: toastMessage.type === 'error' ? '#ef4444' : '#10b981',
+          color: 'white',
+          padding: '12px 20px',
+          borderRadius: '12px',
+          fontSize: '13px',
+          fontWeight: 600,
+          boxShadow: '0 10px 25px rgba(0,0,0,0.3)',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '8px',
+          animation: 'fadeIn 0.2s ease-in-out'
+        }}>
+          {toastMessage.type === 'error' ? <XCircle size={18} /> : <CheckCircle size={18} />}
+          <span>{toastMessage.message}</span>
         </div>
       )}
     </Layout>
