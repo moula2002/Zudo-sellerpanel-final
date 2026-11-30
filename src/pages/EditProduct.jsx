@@ -29,7 +29,7 @@ const EditProduct = () => {
     description: '',
     sellerB2bPrice: '',
     b2bPrice: '',
-    priceBasis: 'per_unit',
+    priceBasis: 'per_package',
     commissionType: 'flat',
     commissionValue: '2',
     moq: '1',
@@ -150,7 +150,7 @@ const EditProduct = () => {
 
         const loadedPackaging = (p.packagingType || loadedUnit || 'BAG').toUpperCase();
         const loadedMeas = loadedMeasVal;
-        const loadedPriceBasis = p.priceBasis || (p.isPackagePrice ? 'per_package' : 'per_unit');
+        const loadedPriceBasis = p.priceBasis || (p.isPackagePrice !== undefined ? (p.isPackagePrice ? 'per_package' : 'per_unit') : 'per_package');
 
         let resolvedUnitSize = Number(p.unitSize);
         if (!resolvedUnitSize || resolvedUnitSize <= 1) {
@@ -294,7 +294,7 @@ const EditProduct = () => {
       packetSizeVal: '',
       packetSizeUnit: formData.measurementUnit || 'KG',
       packagingType: formData.unit || 'BAG',
-      priceBasis: 'per_unit',
+      priceBasis: 'per_package',
       sellerPrice: '',
       price: '',
       gstPercent: formData.gstPercent || 0,
