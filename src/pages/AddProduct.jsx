@@ -152,6 +152,40 @@ const AddProduct = () => {
     }
   };
 
+  // Synchronization: First B2B Variant is automatically created and synced with Main B2B Pricing
+  useEffect(() => {
+    setB2bVariants(prev => {
+      const primaryVariant = {
+        packetSizeVal: formData.unitSize !== undefined && formData.unitSize !== '' ? String(formData.unitSize) : '1',
+        packetSizeUnit: (formData.measurementUnit || 'KG').toUpperCase(),
+        packagingType: (formData.unit || formData.packagingType || 'BAG').toUpperCase(),
+        priceBasis: 'per_package',
+        isPackagePrice: true,
+        sellerPrice: formData.sellerB2bPrice !== undefined ? String(formData.sellerB2bPrice) : '',
+        price: formData.sellerB2bPrice !== undefined ? String(formData.sellerB2bPrice) : '',
+        gstPercent: formData.gstPercent !== undefined ? formData.gstPercent : 0,
+        stock: formData.stock !== undefined ? String(formData.stock) : '0',
+        isPrimary: true
+      };
+
+      if (prev.length === 0) {
+        return [primaryVariant];
+      }
+
+      // Keep additional variants intact, only synchronize the first (primary) variant
+      const additionalVariants = prev.slice(1);
+      return [primaryVariant, ...additionalVariants];
+    });
+  }, [
+    formData.unitSize,
+    formData.measurementUnit,
+    formData.unit,
+    formData.packagingType,
+    formData.sellerB2bPrice,
+    formData.gstPercent,
+    formData.stock
+  ]);
+
   const handleAddTier = () => setPriceTiers([...priceTiers, { minQty: '', sellerPrice: '', price: '' }]);
   const handleRemoveTier = (index) => setPriceTiers(priceTiers.filter((_, i) => i !== index));
   const handleTierChange = (index, field, value) => {
@@ -160,20 +194,26 @@ const AddProduct = () => {
     setPriceTiers(newTiers);
   };
 
-  const handleAddB2b = () => setB2bVariants([
-    ...b2bVariants, 
+  const handleAddB2b = () => setB2bVariants(prev => [
+    ...prev, 
     { 
       packetSizeVal: '', 
-      packetSizeUnit: formData.measurementUnit || 'KG',
-      packagingType: formData.unit || 'BAG',
+      packetSizeUnit: (formData.measurementUnit || 'KG').toUpperCase(),
+      packagingType: (formData.unit || formData.packagingType || 'BAG').toUpperCase(),
       priceBasis: 'per_package',
+      isPackagePrice: true,
       sellerPrice: '', 
       price: '', 
       gstPercent: formData.gstPercent || 0,
-      stock: '' 
+      stock: '',
+      isPrimary: false
     }
   ]);
-  const handleRemoveB2b = (index) => setB2bVariants(b2bVariants.filter((_, i) => i !== index));
+  const handleRemoveB2b = (index) => {
+    // Prevent deleting the primary variant separately (it is controlled by main B2B pricing)
+    if (index === 0) return;
+    setB2bVariants(prev => prev.filter((_, i) => i !== index));
+  };
   const handleB2bChange = (index, field, value) => {
     if (field === 'packagingType' && value === '__ADD_CUSTOM__') {
       setActiveVariantAddIndex(index);
@@ -199,6 +239,23 @@ const AddProduct = () => {
       setShowManageUnitsModal(true);
       return;
     }
+
+    // If changing the first variant, sync back to main form fields
+    if (index === 0) {
+      if (field === 'packetSizeVal') {
+        setFormData(prev => ({ ...prev, unitSize: value }));
+      } else if (field === 'packetSizeUnit') {
+        setFormData(prev => ({ ...prev, measurementUnit: value, measurementBasis: value }));
+      } else if (field === 'packagingType') {
+        setFormData(prev => ({ ...prev, unit: value, packagingType: value }));
+      } else if (field === 'sellerPrice') {
+        setFormData(prev => ({ ...prev, sellerB2bPrice: value }));
+      } else if (field === 'stock') {
+        setFormData(prev => ({ ...prev, stock: value }));
+      }
+      return;
+    }
+
     const newArr = [...b2bVariants];
     newArr[index][field] = value;
     setB2bVariants(newArr);
@@ -425,8 +482,8 @@ const AddProduct = () => {
       }
 
       // Explicitly set wholesale pricing without commission addition
-      // sellerB2bVal is price per base measurement unit (e.g. per 1 KG)
-      const packagePrice = sellerB2bVal * unitSizeNum;
+      // sellerB2bVal directly determines the package selling price
+      const packagePrice = sellerB2bVal;
       data.append('sellerB2bPrice', packagePrice);
       data.append('sellerPrice', packagePrice);
       data.append('sellerPricePerBaseUnit', sellerB2bVal);
@@ -487,7 +544,7 @@ const AddProduct = () => {
           const mUnit = (v.packetSizeUnit || v.measurementBasis || formData.measurementBasis || formData.measurementUnit || 'KG').toUpperCase();
           const pType = (v.packagingType || formData.packagingType || formData.unit || 'BAG').toUpperCase();
           const basePrice = rawPrice;
-          const pkgPrice = rawPrice * uSize;
+          const pkgPrice = rawPrice;
           return {
             packetSize: `${v.packetSizeVal}${v.packetSizeUnit}`,
             sizeValue: uSize,
@@ -765,10 +822,10 @@ const AddProduct = () => {
                   required 
                   min="0.01" 
                   step="0.01" 
-                  placeholder="e.g. 50 (per base unit)" 
+                  placeholder="e.g. 100" 
                 />
                 <span style={{ fontSize: '11px', color: 'var(--text-dim)', marginTop: '4px', display: 'block' }}>
-                  Price per 1 {(formData.measurementUnit || 'kg').toUpperCase()}
+                  Selling price for 1 {formData.unit || 'package'}
                 </span>
               </div>
 
@@ -848,7 +905,7 @@ const AddProduct = () => {
 
               <div>
                 <label style={{ display: 'block', fontSize: '13px', color: 'var(--text-main)', marginBottom: '8px', fontWeight: 600 }}>
-                  Unit Size * <span style={{ fontSize: '11px', color: 'var(--text-dim)' }}>(e.g. 30 for 30 {(formData.measurementUnit || 'KG').toUpperCase()} per {formData.unit})</span>
+                  Unit Size *
                 </label>
                 <input 
                   type="number" 
@@ -980,6 +1037,7 @@ const AddProduct = () => {
               {b2bVariants.length > 0 && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                   {b2bVariants.map((variant, index) => {
+                    const isPrimary = index === 0;
                     const vSellerPrice = parseFloat(variant.sellerPrice) || 0;
                     const vUnitSize = parseFloat(variant.packetSizeVal) || 1;
                     const vPkgType = (variant.packagingType || formData.unit || 'BAG').toUpperCase();
@@ -989,7 +1047,34 @@ const AddProduct = () => {
                     const vTotalWithGst = vPkgPrice > 0 ? (vPkgPrice + (vPkgPrice * vGstRate) / 100) : 0;
 
                     return (
-                      <div key={index} style={{ background: 'var(--card-bg)', padding: '16px', borderRadius: '12px', border: '1px solid var(--border-color)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                      <div 
+                        key={index} 
+                        style={{ 
+                          background: isPrimary ? 'rgba(99, 102, 241, 0.03)' : 'var(--card-bg)', 
+                          padding: '16px', 
+                          borderRadius: '12px', 
+                          border: isPrimary ? '1px solid rgba(99, 102, 241, 0.25)' : '1px solid var(--border-color)', 
+                          display: 'flex', 
+                          flexDirection: 'column', 
+                          gap: '10px' 
+                        }}
+                      >
+                        {isPrimary && (
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2px' }}>
+                            <span style={{ 
+                              fontSize: '11px', 
+                              fontWeight: 700, 
+                              textTransform: 'uppercase', 
+                              letterSpacing: '0.5px', 
+                              color: 'var(--primary, #6366f1)',
+                              background: 'rgba(99, 102, 241, 0.1)',
+                              padding: '2px 8px',
+                              borderRadius: '4px'
+                            }}>
+                              Primary Package (Synced with Main Pricing)
+                            </span>
+                          </div>
+                        )}
                         <div style={{ display: 'flex', gap: '10px', alignItems: 'flex-start', flexWrap: 'wrap' }}>
                           <div style={{ flex: 1.2, minWidth: '100px' }}>
                             <label style={{ display: 'block', fontSize: '11px', color: 'var(--text-main)', marginBottom: '4px', fontWeight: 600 }}>Packaging Type *</label>
@@ -1060,7 +1145,7 @@ const AddProduct = () => {
                               required 
                             />
                             <span style={{ fontSize: '10px', color: 'var(--text-dim)', marginTop: '2px', display: 'block' }}>
-                              per {vMeas}
+                              per {vPkgType}
                             </span>
                           </div>
 
@@ -1079,14 +1164,32 @@ const AddProduct = () => {
 
                           <div style={{ display: 'flex', flexDirection: 'column' }}>
                             <label style={{ display: 'block', fontSize: '11px', opacity: 0, marginBottom: '4px', pointerEvents: 'none', userSelect: 'none' }}>Action</label>
-                            <button 
-                              type="button" 
-                              onClick={() => handleRemoveB2b(index)} 
-                              style={{ background: 'rgba(239, 68, 68, 0.1)', color: '#ef4444', border: 'none', padding: '10px', borderRadius: '8px', cursor: 'pointer', height: '45px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-                              title="Remove Variant"
-                            >
-                              <Trash2 size={16} />
-                            </button>
+                            {isPrimary ? (
+                              <div 
+                                style={{ 
+                                  height: '45px', 
+                                  padding: '0 12px', 
+                                  display: 'flex', 
+                                  alignItems: 'center', 
+                                  justifyContent: 'center', 
+                                  color: 'var(--text-dim)', 
+                                  fontSize: '11px', 
+                                  fontStyle: 'italic' 
+                                }}
+                                title="Primary package is synchronized with main pricing"
+                              >
+                                Default
+                              </div>
+                            ) : (
+                              <button 
+                                type="button" 
+                                onClick={() => handleRemoveB2b(index)} 
+                                style={{ background: 'rgba(239, 68, 68, 0.1)', color: '#ef4444', border: 'none', padding: '10px', borderRadius: '8px', cursor: 'pointer', height: '45px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                                title="Remove Variant"
+                              >
+                                <Trash2 size={16} />
+                              </button>
+                            )}
                           </div>
                         </div>
 
@@ -1096,7 +1199,7 @@ const AddProduct = () => {
                             1 {vPkgType} = {vUnitSize} {vMeas}
                           </span>
                           <span style={{ color: '#22c55e', fontWeight: 700 }}>
-                            Payout / {vPkgType}: ₹{(vSellerPrice * vUnitSize).toFixed(2)}
+                            Payout / {vPkgType}: ₹{vSellerPrice.toFixed(2)}
                           </span>
                         </div>
                       </div>
