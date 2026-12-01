@@ -11,6 +11,7 @@ import Pickups from './pages/Pickups';
 import Settings from './pages/Settings';
 import BulkUpload from './pages/BulkUpload';
 import Returns from './pages/Returns';
+import ReturnOtpVerification from './pages/ReturnOtpVerification';
 import VerificationPending from './pages/VerificationPending';
 import FeedUpload from './pages/FeedUpload';
 import Invoices from './pages/Invoices';
@@ -92,6 +93,14 @@ function App() {
           element={
             <ProtectedRoute>
               <Returns />
+            </ProtectedRoute>
+          } 
+        />
+        <Route 
+          path="/returns/otp-verification" 
+          element={
+            <ProtectedRoute>
+              <ReturnOtpVerification />
             </ProtectedRoute>
           } 
         />

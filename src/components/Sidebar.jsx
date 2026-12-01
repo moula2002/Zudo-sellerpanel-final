@@ -1,5 +1,5 @@
-import React from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import React, { useState } from 'react';
+import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
   Package,
@@ -8,10 +8,12 @@ import {
   Settings,
   LogOut,
   ChevronRight,
+  ChevronDown,
   Sun,
   Moon,
   FileSpreadsheet,
   RotateCcw,
+  ShieldCheck,
   Rss,
   FileText,
   Layers,
@@ -48,7 +50,12 @@ const SidebarItem = ({ to, icon: Icon, label }) => {
 
 const Sidebar = ({ isOpen, onClose }) => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { isDarkMode, toggleTheme } = useTheme();
+  const [returnsOpen, setReturnsOpen] = useState(
+    location.pathname.startsWith('/returns')
+  );
+  const isReturnsActive = location.pathname.startsWith('/returns');
   const [seller] = React.useState(() => {
     const userStr = localStorage.getItem('zudo_seller_user');
     if (!userStr) return null;
@@ -155,7 +162,75 @@ const Sidebar = ({ isOpen, onClose }) => {
           <SidebarItem to="/products/bulk" icon={FileSpreadsheet} label="Bulk Upload" />
           <SidebarItem to="/invoices" icon={FileText} label="Invoices" />
           <SidebarItem to="/history" icon={History} label="History" />
-          <SidebarItem to="/returns" icon={RotateCcw} label="Returns" />
+          <div
+            onMouseEnter={() => setReturnsOpen(true)}
+            onMouseLeave={() => {
+              if (!isReturnsActive) setReturnsOpen(false);
+            }}
+            style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}
+          >
+            <div
+              onClick={() => {
+                setReturnsOpen(prev => !prev);
+                navigate('/returns');
+              }}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  setReturnsOpen(prev => !prev);
+                  navigate('/returns');
+                }
+              }}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '12px',
+                padding: '12px 16px',
+                borderRadius: '12px',
+                color: isReturnsActive ? 'var(--primary)' : 'var(--text-dim)',
+                background: isReturnsActive ? 'rgba(99, 102, 241, 0.1)' : 'transparent',
+                cursor: 'pointer',
+                transition: 'all 0.3s ease',
+                border: isReturnsActive ? '1px solid rgba(99, 102, 241, 0.2)' : '1px solid transparent',
+                fontWeight: isReturnsActive ? '600' : '400',
+              }}
+              className="sidebar-link"
+            >
+              <RotateCcw size={20} />
+              <span style={{ flex: 1 }}>Returns</span>
+              {returnsOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} className="chevron" />}
+            </div>
+
+            {returnsOpen && (
+              <div style={{ paddingLeft: '20px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                <NavLink
+                  to="/returns/otp-verification"
+                  onClick={() => {
+                    if (onClose) onClose();
+                  }}
+                  style={({ isActive }) => ({
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    padding: '10px 14px',
+                    borderRadius: '10px',
+                    fontSize: '13px',
+                    color: isActive ? 'var(--primary)' : 'var(--text-dim)',
+                    background: isActive ? 'rgba(99, 102, 241, 0.12)' : 'transparent',
+                    textDecoration: 'none',
+                    transition: 'all 0.2s ease',
+                    border: isActive ? '1px solid rgba(99, 102, 241, 0.22)' : '1px solid transparent',
+                    fontWeight: isActive ? '600' : '500',
+                  })}
+                  className="sidebar-link"
+                >
+                  <ShieldCheck size={17} />
+                  <span style={{ flex: 1 }}>OTP Verification</span>
+                </NavLink>
+              </div>
+            )}
+          </div>
           <SidebarItem to="/pickups" icon={Truck} label="Pickup" />
           <SidebarItem to="/feed-upload" icon={Rss} label="Feed Upload" />
           <SidebarItem to="/settings" icon={Settings} label="Profile Settings" />
