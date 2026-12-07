@@ -6,8 +6,15 @@ import {
 } from 'lucide-react';
 import Layout from '../components/Layout';
 
-const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+const ALLOWED_FILE_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'application/pdf'];
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+
+const isPdfAttachment = (fileObj) => {
+  if (!fileObj) return false;
+  const mime = (fileObj.mimeType || fileObj.type || '').toLowerCase();
+  const name = (fileObj.originalName || fileObj.filename || fileObj.name || '').toLowerCase();
+  return mime === 'application/pdf' || name.endsWith('.pdf');
+};
 
 const getInvoiceNumberDisplay = (invoice) => {
   if (!invoice) return '—';
@@ -289,11 +296,11 @@ const Invoices = () => {
 
     for (const file of filesToProcess) {
       const ext = (file.name || '').split('.').pop()?.toLowerCase();
-      const isAllowedExt = ['jpg', 'jpeg', 'png', 'webp'].includes(ext);
-      const isAllowedMime = ALLOWED_IMAGE_TYPES.includes(file.type.toLowerCase());
+      const isAllowedExt = ['jpg', 'jpeg', 'png', 'webp', 'pdf'].includes(ext);
+      const isAllowedMime = ALLOWED_FILE_TYPES.includes(file.type.toLowerCase());
 
       if (!isAllowedMime && !isAllowedExt) {
-        setError(`"${file.name}" has an unsupported format. Only JPG, JPEG, PNG, and WEBP are allowed.`);
+        setError(`"${file.name}" has an unsupported format. Only JPG, JPEG, PNG, WEBP, and PDF files are allowed.`);
         continue;
       }
 
@@ -763,7 +770,7 @@ const Invoices = () => {
                     <div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <label style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-main)', margin: 0 }}>
-                          Upload Invoice Images (Optional)
+                          Upload Invoice Files (Optional)
                         </label>
                         <span style={{
                           fontSize: '11px',
@@ -773,11 +780,11 @@ const Invoices = () => {
                           background: entryImages.length > 0 ? 'rgba(34, 197, 94, 0.15)' : 'rgba(255, 255, 255, 0.08)',
                           color: entryImages.length > 0 ? '#22c55e' : 'var(--text-dim)'
                         }}>
-                          {entryImages.length} / 5 Images
+                          {entryImages.length} / 5 Files
                         </span>
                       </div>
                       <span style={{ fontSize: '12px', color: 'var(--text-dim)' }}>
-                        Optional: Upload up to 5 images. JPG, JPEG, PNG, WEBP (Max 10MB each).
+                        Optional: Upload up to 5 files. JPG, JPEG, PNG, WEBP, PDF (Max 10MB each).
                       </span>
                     </div>
                   </div>
@@ -786,7 +793,7 @@ const Invoices = () => {
                     type="file" 
                     ref={el => fileInputRefs.current[entry.id] = el}
                     style={{ display: 'none' }} 
-                    accept="image/jpeg,image/jpg,image/png,image/webp"
+                    accept="image/jpeg,image/jpg,image/png,image/webp,application/pdf,.pdf"
                     multiple
                     onChange={(e) => handleFilesAdded(entry.id, e.target.files)}
                   />
@@ -807,14 +814,14 @@ const Invoices = () => {
                     >
                       <Upload size={32} style={{ color: '#3b82f6', margin: '0 auto 10px', display: 'block' }} />
                       <p style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-main)', marginBottom: '4px' }}>
-                        Click to select up to 5 invoice images (optional)
+                        Click to select up to 5 invoice files (optional)
                       </p>
                       <p style={{ fontSize: '11px', color: 'var(--text-dim)' }}>
-                        PNG, JPG, JPEG, WEBP up to 10MB per image. Multi-file selection supported.
+                        PNG, JPG, JPEG, WEBP, or PDF up to 10MB per file. Multi-file selection supported.
                       </p>
                     </div>
                   ) : (
-                    /* Image Preview Grid */
+                    /* File Preview Grid */
                     <div style={{
                       display: 'grid',
                       gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))',
@@ -835,20 +842,30 @@ const Invoices = () => {
                             gap: '8px'
                           }}
                         >
-                          {/* Image Box */}
+                          {/* Preview Box */}
                           <div style={{
                             width: '100%',
                             height: '110px',
                             borderRadius: '8px',
                             overflow: 'hidden',
                             position: 'relative',
-                            background: '#0a0a0c'
+                            background: '#0a0a0c',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center'
                           }}>
-                            <img 
-                              src={img.previewUrl} 
-                              alt={img.name} 
-                              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                            />
+                            {isPdfAttachment(img) ? (
+                              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px', color: '#f87171' }}>
+                                <FileText size={32} />
+                                <span style={{ fontSize: '11px', fontWeight: 800, letterSpacing: '0.5px' }}>PDF DOCUMENT</span>
+                              </div>
+                            ) : (
+                              <img 
+                                src={img.previewUrl} 
+                                alt={img.name} 
+                                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                              />
+                            )}
                             <span style={{
                               position: 'absolute',
                               top: '6px',
@@ -860,7 +877,7 @@ const Invoices = () => {
                               padding: '2px 6px',
                               borderRadius: '4px'
                             }}>
-                              Image #{imgIdx + 1}
+                              {isPdfAttachment(img) ? `PDF #${imgIdx + 1}` : `Image #${imgIdx + 1}`}
                             </span>
                             <button
                               type="button"
@@ -1050,13 +1067,18 @@ const Invoices = () => {
                     </span>
                   </td>
 
-                  {/* INVOICE IMAGES (THUMBNAIL & COUNT) */}
+                  {/* INVOICE FILES (THUMBNAIL & COUNT) */}
                   <td style={{ padding: '16px 24px' }}>
-                    {imgCount > 0 ? (
+                    {imgCount > 0 ? (() => {
+                      const primaryMeta = inv.images?.[0] || inv.imageMetadata;
+                      const primaryIsPdf = isPdfAttachment(primaryMeta);
+                      return (
                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                         <div 
                           onClick={() => {
-                            if (blobUrl) {
+                            if (blobUrl && primaryIsPdf) {
+                              window.open(blobUrl, '_blank', 'noopener,noreferrer');
+                            } else if (blobUrl) {
                               setImageModalUrl(blobUrl);
                             } else {
                               openInvoiceDetails(inv);
@@ -1075,9 +1097,11 @@ const Invoices = () => {
                             alignItems: 'center',
                             justifyContent: 'center'
                           }}
-                          title={blobUrl ? "Click to view full image" : "Click to view details"}
+                          title={blobUrl ? (primaryIsPdf ? "Click to open PDF" : "Click to view full image") : "Click to view details"}
                         >
-                          {blobUrl ? (
+                          {primaryIsPdf ? (
+                            <FileText size={18} style={{ color: '#f87171' }} />
+                          ) : blobUrl ? (
                             <>
                               <img 
                                 src={blobUrl} 
@@ -1107,7 +1131,7 @@ const Invoices = () => {
                           )}
                         </div>
 
-                        {/* Image count badge */}
+                        {/* File count badge */}
                         <span 
                           onClick={() => openInvoiceDetails(inv)}
                           style={{ 
@@ -1119,13 +1143,14 @@ const Invoices = () => {
                             alignItems: 'center',
                             gap: '4px'
                           }}
-                          title="Click to view all images"
+                          title="Click to view all files"
                         >
                           <Layers size={13} style={{ color: '#3b82f6' }} />
-                          {imgCount} {imgCount === 1 ? 'Image' : 'Images'}
+                          {imgCount} {imgCount === 1 ? 'File' : 'Files'}
                         </span>
                       </div>
-                    ) : (
+                      );
+                    })() : (
                       <span style={{ fontSize: '11px', color: 'var(--text-dim)', fontStyle: 'italic' }}>
                         No Image
                       </span>
@@ -1330,6 +1355,7 @@ const Invoices = () => {
                   {(selectedInvoice.detailedImages || selectedInvoice.images).map((imgDoc, idx) => {
                     const imgBlobUrl = imageBlobs[selectedInvoice._id]?.[imgDoc._id] || (idx === 0 ? imageBlobs[selectedInvoice._id]?.primary : null);
                     const isLoading = imageLoading[`${selectedInvoice._id}_${imgDoc._id}`];
+                    const docIsPdf = isPdfAttachment(imgDoc);
 
                     return (
                       <div 
@@ -1343,9 +1369,16 @@ const Invoices = () => {
                           flexDirection: 'column'
                         }}
                       >
-                        {/* Image Frame */}
+                        {/* Preview Frame */}
                         <div 
-                          onClick={() => imgBlobUrl && setImageModalUrl(imgBlobUrl)}
+                          onClick={() => {
+                            if (!imgBlobUrl) return;
+                            if (docIsPdf) {
+                              window.open(imgBlobUrl, '_blank', 'noopener,noreferrer');
+                            } else {
+                              setImageModalUrl(imgBlobUrl);
+                            }
+                          }}
                           style={{
                             height: '160px',
                             background: '#000',
@@ -1357,28 +1390,36 @@ const Invoices = () => {
                           }}
                         >
                           {imgBlobUrl ? (
-                            <>
-                              <img 
-                                src={imgBlobUrl} 
-                                alt={imgDoc.originalName || `Document ${idx + 1}`} 
-                                style={{ width: '100%', height: '100%', objectFit: 'contain' }}
-                              />
-                              <div style={{
-                                position: 'absolute',
-                                inset: 0,
-                                background: 'rgba(0,0,0,0.3)',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                opacity: 0,
-                                transition: 'opacity 0.2s'
-                              }}
-                              onMouseEnter={e => e.currentTarget.style.opacity = 1}
-                              onMouseLeave={e => e.currentTarget.style.opacity = 0}
-                              >
-                                <Eye size={18} color="#fff" />
+                            docIsPdf ? (
+                              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', color: '#f87171' }}>
+                                <FileText size={38} />
+                                <span style={{ fontSize: '11px', fontWeight: 800, letterSpacing: '0.5px' }}>PDF DOCUMENT</span>
+                                <span style={{ fontSize: '10px', color: '#94a3b8' }}>Click to open PDF</span>
                               </div>
-                            </>
+                            ) : (
+                              <>
+                                <img 
+                                  src={imgBlobUrl} 
+                                  alt={imgDoc.originalName || `Document ${idx + 1}`} 
+                                  style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+                                />
+                                <div style={{
+                                  position: 'absolute',
+                                  inset: 0,
+                                  background: 'rgba(0,0,0,0.3)',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  opacity: 0,
+                                  transition: 'opacity 0.2s'
+                                }}
+                                onMouseEnter={e => e.currentTarget.style.opacity = 1}
+                                onMouseLeave={e => e.currentTarget.style.opacity = 0}
+                                >
+                                  <Eye size={18} color="#fff" />
+                                </div>
+                              </>
+                            )
                           ) : isLoading ? (
                             <RefreshCw size={20} className="animate-spin" style={{ color: '#3b82f6' }} />
                           ) : (
@@ -1386,7 +1427,7 @@ const Invoices = () => {
                           )}
                         </div>
 
-                        {/* Image Info & Full Size Link */}
+                        {/* File Info & Full Size Link */}
                         <div style={{ padding: '10px', background: 'rgba(255,255,255,0.02)', borderTop: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                           <div style={{ overflow: 'hidden', paddingRight: '6px' }}>
                             <p style={{
@@ -1398,7 +1439,7 @@ const Invoices = () => {
                               overflow: 'hidden',
                               textOverflow: 'ellipsis'
                             }} title={imgDoc.originalName || imgDoc.filename}>
-                              Doc #{idx + 1}: {imgDoc.originalName || imgDoc.filename || 'Invoice Image'}
+                              Doc #{idx + 1}: {imgDoc.originalName || imgDoc.filename || 'Invoice File'}
                             </p>
                             {imgDoc.size > 0 && (
                               <span style={{ fontSize: '10px', color: 'var(--text-dim)' }}>
@@ -1410,11 +1451,11 @@ const Invoices = () => {
                           {imgBlobUrl && (
                             <button
                               type="button"
-                              onClick={() => setImageModalUrl(imgBlobUrl)}
+                              onClick={() => docIsPdf ? window.open(imgBlobUrl, '_blank', 'noopener,noreferrer') : setImageModalUrl(imgBlobUrl)}
                               className="btn-secondary"
                               style={{ padding: '3px 8px', fontSize: '10px', height: 'auto', gap: '4px' }}
                             >
-                              <ExternalLink size={10} /> Full
+                              <ExternalLink size={10} /> {docIsPdf ? 'Open' : 'Full'}
                             </button>
                           )}
                         </div>
