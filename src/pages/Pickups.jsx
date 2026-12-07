@@ -139,8 +139,25 @@ const normalizePickupWithOrder = (pickup, matchingOrder) => {
   const taxAmount = calculatedTax;
   const subtotal = Math.max(0, grandTotal - taxAmount);
 
+  const effectivePickupDate = pickup.scheduledDate ||
+    pickup.pickupDate ||
+    matchingOrder?.scheduledDate ||
+    matchingOrder?.pickupDate ||
+    pickup.pickedUpAt ||
+    matchingOrder?.pickedUpAt ||
+    pickup.outForDeliveryAt ||
+    matchingOrder?.outForDeliveryAt ||
+    pickup.deliveredAt ||
+    matchingOrder?.deliveredAt ||
+    pickup.updatedAt ||
+    matchingOrder?.updatedAt ||
+    pickup.createdAt ||
+    matchingOrder?.createdAt ||
+    null;
+
   return {
     ...pickup,
+    scheduledDate: effectivePickupDate,
     items: enrichedItems,
     subtotal: subtotal > 0 ? subtotal : calculatedSubtotal,
     taxAmount,
@@ -198,7 +215,7 @@ const PickupCard = ({ pickup, onGenerateInvoice }) => {
         </div>
 
         <div style={{ fontSize: '11px', color: 'var(--text-dim)' }}>
-          Pickup date: <strong style={{ color: 'var(--text-main)' }}>{formatDate(pickup.scheduledDate)}</strong>
+          Pickup date: <strong style={{ color: 'var(--text-main)' }}>{formatDate(pickup.scheduledDate || pickup.pickupDate || pickup.updatedAt || pickup.createdAt)}</strong>
         </div>
       </div>
 
