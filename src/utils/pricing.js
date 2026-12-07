@@ -76,9 +76,9 @@ export function calculateCustomerPrice(sellerPrice, commissionType = 'flat', com
 }
 
 /**
- * Dynamic Unit-Based Calculation for B2B Pricing in Seller Panel:
+ * Dynamic B2B Pricing in Seller Panel:
  * Formula:
- * - packageBasePrice = sellerBasePrice * unitSize
+ * - packageBasePrice = basePrice (Base price is directly the package price)
  * - gstAmount = packageBasePrice * (gstRate / 100)
  * - customerFinalPrice = packageBasePrice + gstAmount
  * (Admin Commission is strictly excluded from Seller Panel)
@@ -97,8 +97,8 @@ export function calculateB2bPricing({
   const gst = parseFloat(gstRate) || 0;
   const qty = Number(quantity) > 0 ? Number(quantity) : 1;
 
-  // Package Base Price = Seller Base Price × Unit Size
-  const packageBasePrice = parseFloat((bPrice * uSize).toFixed(2));
+  // Package Base Price = Seller Base Price directly (No unitSize multiplication)
+  const packageBasePrice = parseFloat(bPrice.toFixed(2));
   const totalPackageBasePrice = parseFloat((packageBasePrice * qty).toFixed(2));
 
   // GST on Package Base Price

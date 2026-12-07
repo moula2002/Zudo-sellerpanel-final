@@ -5,43 +5,47 @@ import { calculateB2bPricing } from '../utils/pricing';
 import { Package, Plus, Search, Filter, MoreVertical, Edit2, Trash2, Eye, X, IndianRupee, Percent } from 'lucide-react';
 import Layout from '../components/Layout';
 
-// Helper to resolve the original Base Price (per measurement basis, e.g. per KG) for display in listing and details modal
-// Retrieves original saved Base Price (sellerPricePerBaseUnit), not the calculated package price or B2B variant payout
+// Helper to resolve the Base Price set by the seller (package selling price) for display in listing and details modal
 export const getDisplaySellerPrice = (product) => {
   if (!product) return 0;
-  const unitSize = parseFloat(product.unitSize) > 0 ? parseFloat(product.unitSize) : 1;
 
-  // 1. Check primary sellerPricePerBaseUnit
+  // 1. Check primary sellerPrice / sellerB2bPrice / sellerPricePerProductUnit
+  if (product.sellerPrice !== undefined && product.sellerPrice !== null && Number(product.sellerPrice) > 0) {
+    return Number(product.sellerPrice);
+  }
+  if (product.sellerB2bPrice !== undefined && product.sellerB2bPrice !== null && Number(product.sellerB2bPrice) > 0) {
+    return Number(product.sellerB2bPrice);
+  }
+  if (product.sellerPricePerProductUnit !== undefined && product.sellerPricePerProductUnit !== null && Number(product.sellerPricePerProductUnit) > 0) {
+    return Number(product.sellerPricePerProductUnit);
+  }
+  if (product.sellerUnitPrice !== undefined && product.sellerUnitPrice !== null && Number(product.sellerUnitPrice) > 0) {
+    return Number(product.sellerUnitPrice);
+  }
+
+  // 2. Check B2B variants
+  if (Array.isArray(product.b2b) && product.b2b.length > 0) {
+    const firstB2b = product.b2b[0];
+    if (firstB2b.sellerPrice !== undefined && firstB2b.sellerPrice !== null && Number(firstB2b.sellerPrice) > 0) {
+      return Number(firstB2b.sellerPrice);
+    }
+    if (firstB2b.sellerPricePerProductUnit !== undefined && firstB2b.sellerPricePerProductUnit !== null && Number(firstB2b.sellerPricePerProductUnit) > 0) {
+      return Number(firstB2b.sellerPricePerProductUnit);
+    }
+    if (firstB2b.sellerB2bPrice !== undefined && firstB2b.sellerB2bPrice !== null && Number(firstB2b.sellerB2bPrice) > 0) {
+      return Number(firstB2b.sellerB2bPrice);
+    }
+    if (firstB2b.price !== undefined && firstB2b.price !== null && Number(firstB2b.price) > 0) {
+      return Number(firstB2b.price);
+    }
+  }
+
+  // 3. Fallback resolution
   if (product.sellerPricePerBaseUnit !== undefined && product.sellerPricePerBaseUnit !== null && Number(product.sellerPricePerBaseUnit) > 0) {
     return Number(product.sellerPricePerBaseUnit);
   }
 
-  // 2. If variants exist with sellerPricePerBaseUnit
-  if (Array.isArray(product.b2b) && product.b2b.length > 0) {
-    const firstB2b = product.b2b[0];
-    if (firstB2b.sellerPricePerBaseUnit !== undefined && firstB2b.sellerPricePerBaseUnit !== null && Number(firstB2b.sellerPricePerBaseUnit) > 0) {
-      return Number(firstB2b.sellerPricePerBaseUnit);
-    }
-  }
-
-  // 3. Fallback resolution: if sellerB2bPrice / sellerPrice exists
-  const rawPrice = product.sellerB2bPrice !== undefined && product.sellerB2bPrice !== null && Number(product.sellerB2bPrice) > 0
-    ? Number(product.sellerB2bPrice)
-    : (product.sellerPrice !== undefined && product.sellerPrice !== null && Number(product.sellerPrice) > 0
-        ? Number(product.sellerPrice)
-        : (product.sellerUnitPrice !== undefined && product.sellerUnitPrice !== null && Number(product.sellerUnitPrice) > 0
-            ? Number(product.sellerUnitPrice)
-            : (product.sellerPricePerProductUnit !== undefined && product.sellerPricePerProductUnit !== null && Number(product.sellerPricePerProductUnit) > 0
-                ? Number(product.sellerPricePerProductUnit)
-                : Number(product.b2bPrice || product.price || 0))));
-
-  // If priceBasis is per_package or isPackagePrice is true and unitSize > 1, convert package price back to base price
-  const isPackage = product.priceBasis === 'per_package' || Boolean(product.isPackagePrice);
-  if (isPackage && unitSize > 1 && rawPrice > 0) {
-    return Math.round((rawPrice / unitSize) * 100) / 100;
-  }
-
-  return rawPrice;
+  return Number(product.b2bPrice || product.price || 0);
 };
 
 export const getProductPricingInfo = (product) => {
@@ -80,8 +84,8 @@ export const getProductPricingInfo = (product) => {
   // Resolve Seller Base Price / Unit (e.g. ₹1,000 / LTR)
   const sellerBasePrice = getDisplaySellerPrice(product);
 
-  // 1. Package Base Price = Seller Base Price × Product Unit Size
-  const packageBasePrice = parseFloat((sellerBasePrice * unitSize).toFixed(2));
+  // 1. Package Base Price = Seller Base Price directly (No unitSize multiplication)
+  const packageBasePrice = parseFloat(sellerBasePrice.toFixed(2));
 
   // 2. GST Amount = Package Base Price × GST Percentage / 100
   const gstPercent = parseFloat(product.gstRate || product.gstPercent || 0) || 0;
@@ -301,7 +305,7 @@ const ProductDetailModal = ({ product, onClose }) => {
                   {product.b2b.map((v, i) => {
                     const vUnitSize = parseFloat(v.unitSize || v.packetSizeVal) || 1;
                     const vSeller = parseFloat(v.sellerPrice !== undefined && v.sellerPrice !== null ? v.sellerPrice : v.price) || 0;
-                    const vPkgBase = vSeller * vUnitSize;
+                    const vPkgBase = vSeller;
                     const vGst = parseFloat((vPkgBase * (gstPercent / 100)).toFixed(2));
                     const vTotal = parseFloat((vPkgBase + vGst).toFixed(2));
                     return (
@@ -601,34 +605,76 @@ const Products = () => {
                   <td style={{ padding: '16px 20px', fontSize: '13px' }}>
                     {(() => {
                       const hasVariants = product.b2b && product.b2b.length > 0;
-                      const totalVariantStock = hasVariants
-                        ? product.b2b.reduce((sum, v) => sum + (Number(v.stock) || 0), 0)
-                        : (Number(product.stock) || 0);
+                      
+                      // Individual variant stocks
+                      const variantStocks = hasVariants
+                        ? product.b2b.map((v, idx) => {
+                            // Primary variant stock fallback to product.stock if variant.stock is missing
+                            const st = (idx === 0 && (v.stock === undefined || v.stock === ''))
+                              ? Number(product.stock) || 0
+                              : Number(v.stock) || 0;
+                            return {
+                              stock: st,
+                              packetSize: v.packetSize || `${v.unitSize || v.packetSizeVal || ''}${v.measurementBasis || v.packetSizeUnit || ''}`
+                            };
+                          })
+                        : [{ stock: Number(product.stock) || 0, packetSize: '' }];
+
+                      const totalVariants = variantStocks.length;
+                      const allOutOfStock = variantStocks.every(v => v.stock === 0) || product.stockStatus === 'Out of Stock';
 
                       return (
                         <div>
-                          <div style={{ color: totalVariantStock < 10 ? '#ef4444' : '#22c55e', fontWeight: 700, fontSize: '15px' }}>
-                            {totalVariantStock}
+                          {/* Individual Stock Values */}
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                            {hasVariants && totalVariants > 1 ? (
+                              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px' }}>
+                                {variantStocks.map((v, i) => (
+                                  <span key={i} style={{ display: 'inline-flex', alignItems: 'center' }}>
+                                    <span style={{ 
+                                      color: v.stock === 0 ? '#ef4444' : '#22c55e', 
+                                      fontWeight: 700, 
+                                      fontSize: '14px' 
+                                    }}>
+                                      {v.stock}
+                                    </span>
+                                    {i < totalVariants - 1 && (
+                                      <span style={{ color: 'var(--text-dim)', margin: '0 3px', fontWeight: 500 }}>/</span>
+                                    )}
+                                  </span>
+                                ))}
+                              </div>
+                            ) : (
+                              <div style={{ 
+                                color: variantStocks[0].stock === 0 ? '#ef4444' : '#22c55e', 
+                                fontWeight: 700, 
+                                fontSize: '15px' 
+                              }}>
+                                {variantStocks[0].stock}
+                              </div>
+                            )}
                           </div>
-                          {hasVariants && (
-                            <div style={{ fontSize: '11px', color: 'var(--text-dim)', marginTop: '2px' }}>
-                              {product.b2b.length} {product.b2b.length === 1 ? 'Variant' : 'Variants'}
+
+                          {/* Variant Count */}
+                          {hasVariants && totalVariants > 1 && (
+                            <div style={{ fontSize: '11px', color: 'var(--text-dim)', marginTop: '2px', fontWeight: 500 }}>
+                              {totalVariants} Variants
                             </div>
                           )}
-                          {product.stockStatus && (
-                            <span style={{
-                              fontSize: '10px',
-                              padding: '2px 6px',
-                              borderRadius: '4px',
-                              fontWeight: 700,
-                              display: 'inline-block',
-                              marginTop: '4px',
-                              background: (product.stockStatus === 'Out of Stock' || totalVariantStock === 0) ? 'rgba(239, 68, 68, 0.1)' : 'rgba(34, 197, 94, 0.1)',
-                              color: (product.stockStatus === 'Out of Stock' || totalVariantStock === 0) ? '#ef4444' : '#22c55e'
-                            }}>
-                              {(product.stockStatus === 'Out of Stock' || totalVariantStock === 0) ? 'Out of Stock' : 'Available'}
-                            </span>
-                          )}
+
+                          {/* Status Badge */}
+                          <span style={{
+                            fontSize: '10px',
+                            padding: '2px 6px',
+                            borderRadius: '4px',
+                            fontWeight: 700,
+                            display: 'inline-block',
+                            marginTop: '4px',
+                            background: allOutOfStock ? 'rgba(239, 68, 68, 0.1)' : 'rgba(34, 197, 94, 0.1)',
+                            color: allOutOfStock ? '#ef4444' : '#22c55e'
+                          }}>
+                            {allOutOfStock ? 'Out of Stock' : 'Available'}
+                          </span>
                         </div>
                       );
                     })()}
@@ -694,12 +740,20 @@ const Products = () => {
                   <div style={{ fontSize: '11px', color: '#64748b', marginBottom: '6px' }}>{product.categoryId?.name}</div>
                   {(() => {
                     const hasVariants = product.b2b && product.b2b.length > 0;
-                    const effectiveStock = hasVariants
-                      ? product.b2b.reduce((sum, v) => sum + (Number(v.stock) || 0), 0)
-                      : (Number(product.stock) || 0);
+                    const variantStocks = hasVariants
+                      ? product.b2b.map((v, idx) => ((idx === 0 && (v.stock === undefined || v.stock === '')) ? Number(product.stock) || 0 : Number(v.stock) || 0))
+                      : [Number(product.stock) || 0];
+
                     return (
-                      <div style={{ fontSize: '12px', color: effectiveStock < 10 ? '#ef4444' : '#94a3b8' }}>
-                        {effectiveStock} in stock {hasVariants ? `(${product.b2b.length} variants)` : ''}
+                      <div style={{ fontSize: '12px', marginTop: '2px' }}>
+                        <span style={{ color: variantStocks.every(s => s === 0) ? '#ef4444' : '#22c55e', fontWeight: 700 }}>
+                          {hasVariants && variantStocks.length > 1
+                            ? variantStocks.join(' / ')
+                            : variantStocks[0]}
+                        </span>
+                        <span style={{ color: '#94a3b8', marginLeft: '4px' }}>
+                          in stock {hasVariants && variantStocks.length > 1 ? `(${variantStocks.length} variants)` : ''}
+                        </span>
                       </div>
                     );
                   })()}
