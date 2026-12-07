@@ -191,7 +191,6 @@ const PickupCard = ({ pickup, onGenerateInvoice }) => {
           <div style={{ minWidth: 0 }}>
             <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-main)' }}>{customerName}</div>
             {customer.phone && <div style={{ fontSize: '11px', color: 'var(--text-dim)' }}><Phone size={10} /> {customer.phone}</div>}
-            {getCustomerAddress(customer) && <div style={{ fontSize: '11px', color: 'var(--text-dim)' }}>{getCustomerAddress(customer)}</div>}
           </div>
         </div>
 
