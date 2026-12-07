@@ -187,14 +187,6 @@ const PickupCard = ({ pickup, onGenerateInvoice }) => {
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '16px' }}>
         <div style={{ display: 'flex', gap: '10px', alignItems: 'flex-start' }}>
-          <User size={16} color="#ec4899" style={{ flexShrink: 0, marginTop: '2px' }} />
-          <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-main)' }}>{customerName}</div>
-            {customer.phone && <div style={{ fontSize: '11px', color: 'var(--text-dim)' }}><Phone size={10} /> {customer.phone}</div>}
-          </div>
-        </div>
-
-        <div style={{ display: 'flex', gap: '10px', alignItems: 'flex-start' }}>
           <Truck size={16} color="#6366f1" style={{ flexShrink: 0, marginTop: '2px' }} />
           <div style={{ minWidth: 0 }}>
             <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-main)' }}>
@@ -400,10 +392,7 @@ const Pickups = () => {
                 ${seller?.gstNumber ? `<p>GSTIN: ${escapeHtml(seller.gstNumber)}</p>` : ''}
               </div>
               <div class="info-box">
-                <h3>To (Customer)</h3>
-                <p><strong>${escapeHtml(getCustomerDisplayName(customer))}</strong></p>
-                ${customerAddress ? `<p>${escapeHtml(customerAddress)}</p>` : ''}
-                ${customer.phone ? `<p>Phone: ${escapeHtml(customer.phone)}</p>` : ''}
+                <h3>Pickup Details</h3>
                 <p>Pickup date: ${escapeHtml(formatDate(pickup.scheduledDate))}</p>
               </div>
             </section>
