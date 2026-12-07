@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import api from '../utils/api';
-import { Truck, Package, CheckCircle, AlertCircle, User, FileText, Phone, RefreshCw } from 'lucide-react';
+import { Truck, Package, CheckCircle, AlertCircle, User, FileText, Phone, RefreshCw, Printer } from 'lucide-react';
 import Layout from '../components/Layout';
 import { formatOrderNumber } from '../utils/orderFormat';
 
@@ -165,22 +165,40 @@ const normalizePickupWithOrder = (pickup, matchingOrder) => {
   };
 };
 
-const PickupCard = ({ pickup, onGenerateInvoice }) => {
-  const customer = pickup.customer || {};
+const PickupCard = ({ pickup, onGenerateInvoice, isSelected, onToggleSelect }) => {
   const driver = pickup.driver;
   const assignmentStatus = pickup.assignmentStatus || (driver ? 'Assigned' : 'Not Assigned');
-  const customerName = getCustomerDisplayName(customer);
   const pickupReference = pickup.pickupId || pickup._id || 'Pickup ID unavailable';
+  const pickupKey = String(pickup.pickupId || pickup._id);
 
   return (
-    <div className="glass-card" style={{ padding: '16px', borderRadius: '20px', position: 'relative', overflow: 'hidden', border: '1px solid rgba(255,255,255,0.05)' }}>
+    <div
+      className="glass-card"
+      style={{
+        padding: '16px',
+        borderRadius: '20px',
+        position: 'relative',
+        overflow: 'hidden',
+        border: isSelected ? '1px solid rgba(99, 102, 241, 0.55)' : '1px solid rgba(255,255,255,0.05)',
+        background: isSelected ? 'rgba(99, 102, 241, 0.04)' : undefined
+      }}
+    >
       <div style={{ position: 'absolute', top: 0, left: 0, width: '4px', height: '100%', background: pickup.status === 'Out for Delivery' ? '#22c55e' : '#6366f1' }} />
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', gap: '12px' }}>
-        <div>
-          <div style={{ fontSize: '10px', color: 'var(--text-dim)', fontWeight: 700, letterSpacing: '0.5px' }}>PICKUP ID</div>
-          <div style={{ fontSize: '13px', fontWeight: 800, color: 'var(--primary)', overflowWrap: 'anywhere' }}>{pickupReference}</div>
-          <div style={{ fontSize: '11px', color: 'var(--text-dim)', marginTop: '4px' }}>Order {getOrderDisplayId(pickup)}</div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px', gap: '12px' }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', minWidth: 0 }}>
+          <input
+            type="checkbox"
+            checked={Boolean(isSelected)}
+            onChange={() => onToggleSelect(pickupKey)}
+            aria-label={`Select pickup ${pickupReference}`}
+            style={{ marginTop: '3px', width: '16px', height: '16px', accentColor: '#6366f1', cursor: 'pointer', flexShrink: 0 }}
+          />
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontSize: '10px', color: 'var(--text-dim)', fontWeight: 700, letterSpacing: '0.5px' }}>PICKUP ID</div>
+            <div style={{ fontSize: '13px', fontWeight: 800, color: 'var(--primary)', overflowWrap: 'anywhere' }}>{pickupReference}</div>
+            <div style={{ fontSize: '11px', color: 'var(--text-dim)', marginTop: '4px' }}>Order {getOrderDisplayId(pickup)}</div>
+          </div>
         </div>
         <span style={{
           padding: '4px 10px',
@@ -267,6 +285,7 @@ const Pickups = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterType, setFilterType] = useState('All');
   const [retryKey, setRetryKey] = useState(0);
+  const [selectedPickupIds, setSelectedPickupIds] = useState([]);
 
   useEffect(() => {
     let active = true;
@@ -326,21 +345,14 @@ const Pickups = () => {
     };
   }, [retryKey]);
 
-  const generateInvoice = (pickup) => {
-    const invoiceWindow = window.open('', '_blank');
-    if (!invoiceWindow) {
-      window.alert('Please allow pop-ups to open the Pickup Slip.');
-      return;
-    }
-
-    const customer = pickup.customer || {};
+  const renderPickupSlipMarkup = (pickup, isBulk = false) => {
     const driver = pickup.driver;
     const sellerName = seller?.storeName || seller?.businessName || seller?.name || '';
     const sellerAddress = seller?.businessAddress || seller?.billingAddress || seller?.pickupLocation?.address || '';
     const orderId = getOrderDisplayId(pickup);
     const pickupId = pickup.pickupId || pickup._id || 'Pickup ID unavailable';
     const logoUrl = new URL('/logo.png', window.location.origin).href;
-    const customerAddress = getCustomerAddress(customer);
+    const pickupDateVal = pickup.scheduledDate || pickup.pickupDate || pickup.updatedAt || pickup.createdAt;
     const items = (pickup.items || []).map(item => `
       <tr>
         <td class="description">${escapeHtml(item.name || 'Product')}${item.unitLabel ? `<span class="unit">${escapeHtml(item.unitLabel)}</span>` : ''}</td>
@@ -348,19 +360,77 @@ const Pickups = () => {
         <td class="price-col">${formatMoney(item.amount)}</td>
       </tr>
     `).join('');
+
+    return `
+      <main class="content-wrapper${isBulk ? ' page-break-slip' : ''}">
+        <header class="header">
+          <div><img class="logo" src="${escapeHtml(logoUrl)}" alt="ZUDO"><div class="slip-type">Official Pickup Slip</div></div>
+          <div class="id-section">
+            <div class="id-label">Order ID</div>
+            <div class="id-value">${escapeHtml(orderId)}</div>
+            <div class="pickup-id">Pickup ID: ${escapeHtml(pickupId || 'Unavailable')}</div>
+          </div>
+        </header>
+        <section class="info-grid">
+          <div class="info-box">
+            <h3>From (Seller)</h3>
+            ${sellerName ? `<p><strong>${escapeHtml(sellerName)}</strong></p>` : ''}
+            ${sellerAddress ? `<p>${escapeHtml(sellerAddress)}</p>` : ''}
+            ${seller?.phone ? `<p>Phone: ${escapeHtml(seller.phone)}</p>` : ''}
+            ${seller?.gstNumber ? `<p>GSTIN: ${escapeHtml(seller.gstNumber)}</p>` : ''}
+          </div>
+          <div class="info-box">
+            <h3>Pickup Details</h3>
+            <p>Pickup date: ${escapeHtml(formatDate(pickupDateVal))}</p>
+            ${pickup.pickupCode ? `<p>Verification Code: <strong>${escapeHtml(pickup.pickupCode)}</strong></p>` : ''}
+          </div>
+        </section>
+        <table>
+          <thead><tr><th>Product description</th><th class="qty-col">Qty</th><th class="price-col">Amount</th></tr></thead>
+          <tbody>${items}</tbody>
+        </table>
+        <section class="summary">
+          <div class="summary-row"><span>Items subtotal</span><span>${formatMoney(pickup.subtotal)}</span></div>
+          <div class="summary-row"><span>GST / Tax</span><span>${formatMoney(pickup.taxAmount)}</span></div>
+          <div class="summary-row total"><span>Grand total</span><span>${formatMoney(pickup.totalAmount)}</span></div>
+        </section>
+        <section class="signature-section">
+          <div><div class="sign-line"></div><div class="sign-label">Authorized Seller</div></div>
+          <div><div class="sign-line"></div><div class="sign-label">Receiver / Driver</div>
+            <div class="sign-detail">${escapeHtml(getDriverDisplayName(driver, pickup.assignmentStatus || (driver ? 'Assigned' : 'Not Assigned')))}</div>
+            ${driver?.phone ? `<div class="sign-detail">${escapeHtml(driver.phone)}</div>` : ''}
+          </div>
+        </section>
+        <footer class="footer">This is a system-generated pickup slip.</footer>
+      </main>
+    `;
+  };
+
+  const openPrintSlipsWindow = (pickupsToPrint, titleText) => {
+    if (!pickupsToPrint || pickupsToPrint.length === 0) return;
+    const invoiceWindow = window.open('', '_blank');
+    if (!invoiceWindow) {
+      window.alert('Please allow pop-ups to open the Pickup Slip(s).');
+      return;
+    }
+
+    const isBulk = pickupsToPrint.length > 1;
+    const slipsHtml = pickupsToPrint.map(p => renderPickupSlipMarkup(p, isBulk)).join('');
+    const buttonLabel = isBulk ? `Print ${pickupsToPrint.length} Pickup Slips` : 'Print A5 Pickup Slip';
+
     const invoiceContent = `
       <!doctype html>
       <html>
         <head>
           <meta charset="utf-8">
-          <title>Pickup_Slip_${escapeHtml(orderId)}</title>
+          <title>${escapeHtml(titleText)}</title>
           <style>
             @page { size: A5; margin: 0; }
             * { box-sizing: border-box; }
             body { font-family: Arial, sans-serif; padding: 8mm; color: #0f172a; margin: 0; width: 148mm; min-height: 210mm; background: #fff; }
-            .no-print { display: flex; gap: 12px; margin-bottom: 16px; padding: 10px; background: #f8fafc; border: 1px solid #e2e8f0; }
+            .no-print { display: flex; gap: 12px; margin-bottom: 16px; padding: 10px; background: #f8fafc; border: 1px solid #e2e8f0; align-items: center; justify-content: space-between; }
             .print-btn { padding: 9px 16px; background: #4338ca; color: white; border: 0; border-radius: 6px; cursor: pointer; font-weight: 700; }
-            .content-wrapper { border: 1px solid #e2e8f0; padding: 12px; border-radius: 8px; }
+            .content-wrapper { border: 1px solid #e2e8f0; padding: 12px; border-radius: 8px; margin-bottom: 16px; }
             .header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 2px solid #4338ca; }
             .logo { display: block; width: 78px; height: auto; margin-bottom: 4px; }
             .slip-type { font-size: 9px; color: #64748b; font-weight: 700; text-transform: uppercase; }
@@ -386,51 +456,21 @@ const Pickups = () => {
             .sign-label { font-size: 8px; color: #475569; font-weight: 700; text-transform: uppercase; }
             .sign-detail { font-size: 8px; color: #475569; margin-top: 3px; }
             .footer { text-align: center; color: #64748b; font-size: 8px; padding-top: 10px; margin-top: 14px; border-top: 1px solid #e2e8f0; }
-            @media print { .no-print { display: none; } body { padding: 8mm; } .content-wrapper { border: 0; padding: 0; } }
+            @media print {
+              .no-print { display: none; }
+              body { padding: 8mm; }
+              .content-wrapper { border: 0; padding: 0; margin-bottom: 0; }
+              .page-break-slip { page-break-after: always; break-after: page; }
+              .page-break-slip:last-child { page-break-after: auto; break-after: auto; }
+            }
           </style>
         </head>
         <body>
-          <div class="no-print"><button class="print-btn" onclick="window.print()">Print A5 Pickup Slip</button></div>
-          <main class="content-wrapper">
-            <header class="header">
-              <div><img class="logo" src="${escapeHtml(logoUrl)}" alt="ZUDO"><div class="slip-type">Official Pickup Slip</div></div>
-              <div class="id-section">
-                <div class="id-label">Order ID</div>
-                <div class="id-value">${escapeHtml(orderId)}</div>
-                <div class="pickup-id">Pickup ID: ${escapeHtml(pickupId || 'Unavailable')}</div>
-              </div>
-            </header>
-            <section class="info-grid">
-              <div class="info-box">
-                <h3>From (Seller)</h3>
-                ${sellerName ? `<p><strong>${escapeHtml(sellerName)}</strong></p>` : ''}
-                ${sellerAddress ? `<p>${escapeHtml(sellerAddress)}</p>` : ''}
-                ${seller?.phone ? `<p>Phone: ${escapeHtml(seller.phone)}</p>` : ''}
-                ${seller?.gstNumber ? `<p>GSTIN: ${escapeHtml(seller.gstNumber)}</p>` : ''}
-              </div>
-              <div class="info-box">
-                <h3>Pickup Details</h3>
-                <p>Pickup date: ${escapeHtml(formatDate(pickup.scheduledDate))}</p>
-              </div>
-            </section>
-            <table>
-              <thead><tr><th>Product description</th><th class="qty-col">Qty</th><th class="price-col">Amount</th></tr></thead>
-              <tbody>${items}</tbody>
-            </table>
-            <section class="summary">
-              <div class="summary-row"><span>Items subtotal</span><span>${formatMoney(pickup.subtotal)}</span></div>
-              <div class="summary-row"><span>GST / Tax</span><span>${formatMoney(pickup.taxAmount)}</span></div>
-              <div class="summary-row total"><span>Grand total</span><span>${formatMoney(pickup.totalAmount)}</span></div>
-            </section>
-            <section class="signature-section">
-              <div><div class="sign-line"></div><div class="sign-label">Authorized Seller</div></div>
-              <div><div class="sign-line"></div><div class="sign-label">Receiver / Driver</div>
-                <div class="sign-detail">${escapeHtml(getDriverDisplayName(driver, pickup.assignmentStatus || (driver ? 'Assigned' : 'Not Assigned')))}</div>
-                ${driver?.phone ? `<div class="sign-detail">${escapeHtml(driver.phone)}</div>` : ''}
-              </div>
-            </section>
-            <footer class="footer">This is a system-generated pickup slip.</footer>
-          </main>
+          <div class="no-print">
+            <button class="print-btn" onclick="window.print()">${escapeHtml(buttonLabel)}</button>
+            <span style="font-size: 12px; color: #64748b;">${pickupsToPrint.length} slip${pickupsToPrint.length === 1 ? '' : 's'} ready</span>
+          </div>
+          ${slipsHtml}
         </body>
       </html>
     `;
@@ -438,6 +478,19 @@ const Pickups = () => {
     invoiceWindow.document.open();
     invoiceWindow.document.write(invoiceContent);
     invoiceWindow.document.close();
+  };
+
+  const generateInvoice = (pickup) => {
+    const orderId = getOrderDisplayId(pickup);
+    openPrintSlipsWindow([pickup], `Pickup_Slip_${orderId}`);
+  };
+
+  const togglePickupSelection = (pickupKey) => {
+    setSelectedPickupIds(prev =>
+      prev.includes(pickupKey)
+        ? prev.filter(id => id !== pickupKey)
+        : [...prev, pickupKey]
+    );
   };
 
   const filteredPickups = pickups.filter(pickup => {
@@ -457,19 +510,59 @@ const Pickups = () => {
     return searchable.includes(search);
   });
 
+  const filteredIds = filteredPickups.map(p => String(p.pickupId || p._id));
+  const selectedFilteredCount = filteredIds.filter(id => selectedPickupIds.includes(id)).length;
+  const allFilteredSelected = filteredPickups.length > 0 && selectedFilteredCount === filteredPickups.length;
+
+  const handleToggleSelectAll = () => {
+    if (allFilteredSelected) {
+      setSelectedPickupIds(prev => prev.filter(id => !filteredIds.includes(id)));
+    } else {
+      setSelectedPickupIds(prev => Array.from(new Set([...prev, ...filteredIds])));
+    }
+  };
+
+  const handleBulkPrint = () => {
+    const selectedList = filteredPickups.filter(p => selectedPickupIds.includes(String(p.pickupId || p._id)));
+    const targets = selectedList.length > 0 ? selectedList : filteredPickups;
+    if (targets.length === 0) return;
+    openPrintSlipsWindow(targets, `Bulk_Pickup_Slips_${targets.length}`);
+  };
+
   return (
     <Layout>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px', flexWrap: 'wrap', gap: '16px' }}>
         <div>
           <h1 style={{ fontSize: '28px', fontWeight: 800, color: 'var(--text-main)' }}>Pickups</h1>
           <p style={{ color: 'var(--text-dim)' }}>Track order pickups from your store.</p>
         </div>
+        {filteredPickups.length > 0 && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              onClick={handleToggleSelectAll}
+              className="btn-secondary"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '10px 16px', fontSize: '13px', fontWeight: 700, borderRadius: '12px' }}
+            >
+              {allFilteredSelected ? 'Deselect All' : `Select All (${filteredPickups.length})`}
+            </button>
+            <button
+              type="button"
+              onClick={handleBulkPrint}
+              className="btn-primary"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '10px 18px', fontSize: '13px', fontWeight: 700, borderRadius: '12px', width: 'auto' }}
+            >
+              <Printer size={16} />
+              {selectedFilteredCount > 0 ? `Bulk Print (${selectedFilteredCount})` : `Bulk Print All (${filteredPickups.length})`}
+            </button>
+          </div>
+        )}
       </div>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', marginBottom: '32px' }}>
         <input
           type="text"
-          placeholder="Search by order, customer, items or price..."
+          placeholder="Search by order, pickup ID, items or price..."
           className="input-field"
           style={{ flex: 1, minWidth: '260px' }}
           value={searchTerm}
@@ -524,9 +617,18 @@ const Pickups = () => {
         </div>
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px' }}>
-          {filteredPickups.map(pickup => (
-            <PickupCard key={pickup.pickupId || pickup._id} pickup={pickup} onGenerateInvoice={generateInvoice} />
-          ))}
+          {filteredPickups.map(pickup => {
+            const pickupKey = String(pickup.pickupId || pickup._id);
+            return (
+              <PickupCard
+                key={pickupKey}
+                pickup={pickup}
+                onGenerateInvoice={generateInvoice}
+                isSelected={selectedPickupIds.includes(pickupKey)}
+                onToggleSelect={togglePickupSelection}
+              />
+            );
+          })}
         </div>
       )}
     </Layout>
