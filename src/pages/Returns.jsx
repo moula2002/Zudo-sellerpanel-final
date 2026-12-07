@@ -139,6 +139,42 @@ const Returns = () => {
           </div>
         </div>
 
+        {(order.sellerReturnPickup || (Array.isArray(order.sellerReturnPickups) && order.sellerReturnPickups.length > 0)) && (() => {
+          const sp = order.sellerReturnPickup || order.sellerReturnPickups[0];
+          const isHandedOver = sp?.status === 'Returned to Seller';
+          return (
+            <div style={{
+              padding: '16px 20px',
+              borderRadius: '16px',
+              marginBottom: '24px',
+              background: isHandedOver ? 'rgba(34, 197, 94, 0.08)' : 'rgba(99, 102, 241, 0.08)',
+              border: `1px solid ${isHandedOver ? 'rgba(34, 197, 94, 0.3)' : 'rgba(99, 102, 241, 0.3)'}`
+            }}>
+              <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.6px', textTransform: 'uppercase', color: isHandedOver ? '#22c55e' : '#6366f1', marginBottom: '6px' }}>
+                Seller Return Handover OTP
+              </div>
+              {isHandedOver ? (
+                <div style={{ fontSize: '15px', fontWeight: 700, color: '#22c55e' }}>
+                  Handover Verified — Returned to Seller
+                </div>
+              ) : sp?.returnOtp ? (
+                <>
+                  <div style={{ fontSize: '26px', fontWeight: 900, letterSpacing: '6px', fontFamily: 'monospace', color: 'var(--text-main)' }}>
+                    {sp.returnOtp}
+                  </div>
+                  <div style={{ fontSize: '12px', color: 'var(--text-dim)', marginTop: '6px' }}>
+                    Provide this OTP to the driver to confirm receipt of the returned product.
+                  </div>
+                </>
+              ) : (
+                <div style={{ fontSize: '13px', color: 'var(--text-dim)' }}>
+                  Handover OTP will be generated once the driver collects the returned product from the customer.
+                </div>
+              )}
+            </div>
+          );
+        })()}
+
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
           <h3 style={{ fontSize: '16px', fontWeight: 700, margin: 0 }}>Items to Return</h3>
           {(() => {
