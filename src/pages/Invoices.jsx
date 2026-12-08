@@ -67,10 +67,10 @@ const Invoices = () => {
   const [invoiceEntries, setInvoiceEntries] = useState([
     {
       id: 1,
+      serialNumber: '',
       invoiceNumber: '',
       startDate: '',
       endDate: '',
-      orderId: '',
       images: []
     }
   ]);
@@ -361,10 +361,17 @@ const Invoices = () => {
     setError('');
     setSuccessMsg('');
 
-    const selectedOrderIds = new Set();
     for (let index = 0; index < invoiceEntries.length; index += 1) {
       const entry = invoiceEntries[index];
       const entryLabel = `Invoice entry ${index + 1}`;
+      if (!entry.serialNumber || !String(entry.serialNumber).trim()) {
+        setError(`${entryLabel}: Please enter S.No.`);
+        return;
+      }
+      if (!entry.invoiceNumber || !String(entry.invoiceNumber).trim()) {
+        setError(`${entryLabel}: Please enter Number of Invoice.`);
+        return;
+      }
       if (!entry.startDate || !entry.endDate) {
         setError(`${entryLabel}: Please select both Start Date and End Date.`);
         return;
@@ -373,17 +380,8 @@ const Invoices = () => {
         setError(`${entryLabel}: Start Date cannot be after End Date.`);
         return;
       }
-      if (!entry.orderId || !orders.some(order => order._id === entry.orderId)) {
-        setError(`${entryLabel}: Please select a valid Order ID.`);
-        return;
-      }
-      if (selectedOrderIds.has(entry.orderId)) {
-        setError(`Order #${orders.find(order => order._id === entry.orderId)?.displayId || entry.orderId} is selected more than once.`);
-        return;
-      }
-      selectedOrderIds.add(entry.orderId);
       if ((entry.images || []).length > 5) {
-        setError(`${entryLabel}: Maximum 5 images are allowed.`);
+        setError(`${entryLabel}: Maximum 5 files are allowed.`);
         return;
       }
     }
@@ -395,10 +393,10 @@ const Invoices = () => {
       const formData = new FormData();
 
       const metadata = invoiceEntries.map(entry => ({
-        invoiceNumber: entry.invoiceNumber ? entry.invoiceNumber.trim() : undefined,
+        serialNumber: String(entry.serialNumber).trim(),
+        invoiceNumber: String(entry.invoiceNumber).trim(),
         startDate: entry.startDate,
-        endDate: entry.endDate,
-        orderId: entry.orderId
+        endDate: entry.endDate
       }));
       formData.append('invoices', JSON.stringify(metadata));
       invoiceEntries.forEach((entry, invoiceIndex) => {
@@ -426,24 +424,21 @@ const Invoices = () => {
         });
       });
 
+      const generatedNumbers = invoiceEntries.map(entry => String(entry.invoiceNumber).trim());
       setInvoiceEntries([
         {
           id: Date.now(),
+          serialNumber: '',
           invoiceNumber: '',
           startDate: '',
           endDate: '',
-          orderId: '',
           images: []
         }
       ]);
       setOrderSearches({});
       setActiveOrderEntryId(null);
-      const orderReferences = invoiceEntries.map(entry => {
-        const order = orders.find(item => item._id === entry.orderId);
-        return `#${order?.displayId || entry.orderId}`;
-      });
       const invoiceCount = data.invoices?.length || invoiceEntries.length;
-      setSuccessMsg(`Successfully generated ${invoiceCount} invoice(s) for ${orderReferences.join(', ')}.`);
+      setSuccessMsg(`Successfully generated ${invoiceCount} invoice(s): ${generatedNumbers.join(', ')}.`);
 
       await fetchInvoices();
       await fetchOrders();
@@ -634,97 +629,37 @@ const Invoices = () => {
 
                 {/* Required invoice fields */}
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '20px', marginBottom: '20px' }}>
-                  {/* S.NO (Order Selection) */}
-                  <div style={{ position: 'relative' }}>
-                    <label htmlFor={`invoice-order-search-${entry.id}`} style={{ fontSize: '12px', color: '#64748b', fontWeight: 700, display: 'block', marginBottom: '8px', letterSpacing: '0.5px' }}>
+                  {/* S.NO (Manual Input) */}
+                  <div>
+                    <label htmlFor={`invoice-sno-${entry.id}`} style={{ fontSize: '12px', color: '#64748b', fontWeight: 700, display: 'block', marginBottom: '8px', letterSpacing: '0.5px' }}>
                       S.NO *
                     </label>
                     <input
-                      id={`invoice-order-search-${entry.id}`}
-                      type="search"
+                      id={`invoice-sno-${entry.id}`}
+                      type="text"
                       className="input-field"
-                      placeholder={availableOrders.length ? 'Search and select S.No' : 'No un-invoiced entries available'}
-                      value={entry.orderId ? `#${orders.find(order => order._id === entry.orderId)?.displayId || entry.orderId}` : entrySearch}
-                      disabled={availableOrders.length === 0}
-                      autoComplete="off"
-                      onFocus={() => setActiveOrderEntryId(entry.id)}
-                      onChange={(e) => {
-                        setOrderSearches(prev => ({ ...prev, [entry.id]: e.target.value }));
-                        setActiveOrderEntryId(entry.id);
-                        updateEntryField(entry.id, 'orderId', '');
-                      }}
-                      onBlur={() => setTimeout(() => {
-                        setActiveOrderEntryId(current => current === entry.id ? null : current);
-                      }, 120)}
+                      placeholder="Enter S.No (e.g. 1)"
+                      value={entry.serialNumber || ''}
+                      onChange={(e) => updateEntryField(entry.id, 'serialNumber', e.target.value)}
                       style={{ fontWeight: 700 }}
-                      aria-required="true"
+                      required
                     />
-                    {activeOrderEntryId === entry.id && !entry.orderId && availableOrders.length > 0 && (
-                      <div style={{
-                        position: 'absolute',
-                        zIndex: 20,
-                        top: '100%',
-                        left: 0,
-                        right: 0,
-                        maxHeight: '240px',
-                        overflowY: 'auto',
-                        marginTop: '4px',
-                        border: '1px solid var(--border-color)',
-                        borderRadius: '10px',
-                        background: 'var(--card-bg, #18181b)',
-                        boxShadow: '0 12px 24px rgba(0,0,0,0.3)'
-                      }}>
-                        {matchingOrders.map(order => (
-                            <button
-                              key={order._id}
-                              type="button"
-                              onMouseDown={(e) => e.preventDefault()}
-                              onClick={() => {
-                                updateEntryField(entry.id, 'orderId', order._id);
-                                setOrderSearches(prev => ({ ...prev, [entry.id]: `#${order.displayId}` }));
-                                setActiveOrderEntryId(null);
-                                setError('');
-                              }}
-                              style={{
-                                display: 'block',
-                                width: '100%',
-                                padding: '10px 12px',
-                                border: 0,
-                                borderBottom: '1px solid var(--border-color)',
-                                background: 'transparent',
-                                color: 'var(--text-main)',
-                                textAlign: 'left',
-                                cursor: 'pointer'
-                              }}
-                            >
-                              <strong>#{order.displayId}</strong>
-                              <span style={{ display: 'block', marginTop: '2px', fontSize: '11px', color: 'var(--text-dim)' }}>
-                                {order.customerName}
-                              </span>
-                            </button>
-                          ))}
-                        {matchingOrders.length === 0 && (
-                          <div style={{ padding: '12px', color: 'var(--text-dim)', fontSize: '12px' }}>
-                            No matching orders.
-                          </div>
-                        )}
-                      </div>
-                    )}
                   </div>
 
-                  {/* NUMBER OF INVOICE */}
+                  {/* NUMBER OF INVOICE (Manual Input) */}
                   <div>
                     <label htmlFor={`invoice-num-${entry.id}`} style={{ fontSize: '12px', color: '#64748b', fontWeight: 700, display: 'block', marginBottom: '8px', letterSpacing: '0.5px' }}>
-                      NUMBER OF INVOICE
+                      NUMBER OF INVOICE *
                     </label>
                     <input
                       id={`invoice-num-${entry.id}`}
                       type="text"
                       className="input-field"
-                      placeholder={nextExpectedInvNum ? `Auto: ${nextExpectedInvNum}` : 'Auto (e.g. INV-00001)'}
+                      placeholder={nextExpectedInvNum ? `e.g. ${nextExpectedInvNum}` : 'Enter Invoice Number'}
                       value={entry.invoiceNumber || ''}
                       onChange={(e) => updateEntryField(entry.id, 'invoiceNumber', e.target.value)}
                       style={{ fontFamily: 'monospace', fontWeight: 600 }}
+                      required
                     />
                   </div>
 
@@ -1037,7 +972,7 @@ const Invoices = () => {
                       fontWeight: 700,
                       fontFamily: 'monospace'
                     }}>
-                      {invIdx + 1}
+                      {inv.serialNumber || (invIdx + 1)}
                     </span>
                   </td>
 
