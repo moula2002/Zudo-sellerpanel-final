@@ -80,7 +80,6 @@ const Invoices = () => {
       id: 1,
       serialNumber: '',
       invoiceNumber: '',
-      totalAmount: '',
       startDate: '',
       endDate: '',
       images: []
@@ -384,10 +383,6 @@ const Invoices = () => {
         setError(`${entryLabel}: Please enter Number of Invoice.`);
         return;
       }
-      if (entry.totalAmount === '' || entry.totalAmount === null || entry.totalAmount === undefined || Number.isNaN(Number(entry.totalAmount)) || Number(entry.totalAmount) < 0) {
-        setError(`${entryLabel}: Please enter a valid Invoice Amount.`);
-        return;
-      }
       if (entry.startDate && entry.endDate && new Date(entry.startDate) > new Date(entry.endDate)) {
         setError(`${entryLabel}: Start Date cannot be after End Date.`);
         return;
@@ -412,7 +407,6 @@ const Invoices = () => {
         isManual: true,
         serialNumber: String(entry.serialNumber).trim(),
         invoiceNumber: String(entry.invoiceNumber).trim(),
-        totalAmount: Number(entry.totalAmount),
         startDate: entry.startDate ? entry.startDate : null,
         endDate: entry.endDate ? entry.endDate : null
       }));
@@ -448,7 +442,6 @@ const Invoices = () => {
           id: Date.now(),
           serialNumber: '',
           invoiceNumber: '',
-          totalAmount: '',
           startDate: '',
           endDate: '',
           images: []
@@ -678,25 +671,6 @@ const Invoices = () => {
                       value={entry.invoiceNumber || ''}
                       onChange={(e) => updateEntryField(entry.id, 'invoiceNumber', e.target.value)}
                       style={{ fontFamily: 'monospace', fontWeight: 600 }}
-                      required
-                    />
-                  </div>
-
-                  {/* INVOICE AMOUNT (Manual Input) */}
-                  <div>
-                    <label htmlFor={`invoice-amt-${entry.id}`} style={{ fontSize: '12px', color: '#64748b', fontWeight: 700, display: 'block', marginBottom: '8px', letterSpacing: '0.5px' }}>
-                      INVOICE AMOUNT (₹) *
-                    </label>
-                    <input
-                      id={`invoice-amt-${entry.id}`}
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      className="input-field"
-                      placeholder="0.00"
-                      value={entry.totalAmount ?? ''}
-                      onChange={(e) => updateEntryField(entry.id, 'totalAmount', e.target.value)}
-                      style={{ fontWeight: 700 }}
                       required
                     />
                   </div>
@@ -972,7 +946,6 @@ const Invoices = () => {
               <th style={{ padding: '16px 24px', color: 'var(--text-dim)', fontSize: '12px', fontWeight: 700, letterSpacing: '0.5px' }}>NUMBER OF INVOICE</th>
               <th style={{ padding: '16px 24px', color: 'var(--text-dim)', fontSize: '12px', fontWeight: 700, letterSpacing: '0.5px' }}>INVOICE FILES</th>
               <th style={{ padding: '16px 24px', color: 'var(--text-dim)', fontSize: '12px', fontWeight: 700, letterSpacing: '0.5px' }}>BILLING PERIOD</th>
-              <th style={{ padding: '16px 24px', color: 'var(--text-dim)', fontSize: '12px', fontWeight: 700, letterSpacing: '0.5px' }}>INVOICE AMOUNT</th>
               <th style={{ padding: '16px 24px', color: 'var(--text-dim)', fontSize: '12px', fontWeight: 700, letterSpacing: '0.5px' }}>STATUS</th>
               <th style={{ padding: '16px 24px', color: 'var(--text-dim)', fontSize: '12px', fontWeight: 700, letterSpacing: '0.5px' }}>ACTIONS</th>
             </tr>
@@ -980,13 +953,13 @@ const Invoices = () => {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan="7" style={{ padding: '40px', textAlign: 'center' }}>
+                <td colSpan="6" style={{ padding: '40px', textAlign: 'center' }}>
                   <div className="animate-spin" style={{ display: 'inline-block' }}><FileText size={24} /></div>
                 </td>
               </tr>
             ) : invoices.length === 0 ? (
               <tr>
-                <td colSpan="7" style={{ padding: '40px', textAlign: 'center', color: '#94a3b8' }}>
+                <td colSpan="6" style={{ padding: '40px', textAlign: 'center', color: '#94a3b8' }}>
                   No invoices generated yet. Generate your first invoice above.
                 </td>
               </tr>
@@ -1125,11 +1098,6 @@ const Invoices = () => {
                       <Calendar size={14} style={{ color: 'var(--text-dim)' }} />
                       {formatBillingPeriod(inv.startDate, inv.endDate)}
                     </div>
-                  </td>
-
-                  {/* INVOICE AMOUNT */}
-                  <td style={{ padding: '16px 24px', fontWeight: 700, color: '#22c55e' }}>
-                    ₹{Number(inv.totalAmount || inv.netAmount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                   </td>
 
                   {/* STATUS */}
