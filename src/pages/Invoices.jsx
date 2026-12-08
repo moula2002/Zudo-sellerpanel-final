@@ -16,6 +16,17 @@ const isPdfAttachment = (fileObj) => {
   return mime === 'application/pdf' || name.endsWith('.pdf');
 };
 
+const formatDateOrDash = (value) => {
+  if (!value) return '—';
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleDateString();
+};
+
+const formatBillingPeriod = (startDate, endDate) => {
+  if (!startDate && !endDate) return '—';
+  return `${formatDateOrDash(startDate)} - ${formatDateOrDash(endDate)}`;
+};
+
 const getInvoiceNumberDisplay = (invoice) => {
   if (!invoice) return '—';
   if (invoice.invoiceNumber && String(invoice.invoiceNumber).trim()) {
@@ -372,15 +383,15 @@ const Invoices = () => {
         setError(`${entryLabel}: Please enter Number of Invoice.`);
         return;
       }
-      if (!entry.startDate || !entry.endDate) {
-        setError(`${entryLabel}: Please select both Start Date and End Date.`);
-        return;
-      }
-      if (new Date(entry.startDate) > new Date(entry.endDate)) {
+      if (entry.startDate && entry.endDate && new Date(entry.startDate) > new Date(entry.endDate)) {
         setError(`${entryLabel}: Start Date cannot be after End Date.`);
         return;
       }
-      if ((entry.images || []).length > 5) {
+      if (!entry.images || entry.images.length === 0) {
+        setError(`${entryLabel}: Please upload at least 1 invoice file.`);
+        return;
+      }
+      if (entry.images.length > 5) {
         setError(`${entryLabel}: Maximum 5 files are allowed.`);
         return;
       }
@@ -393,10 +404,11 @@ const Invoices = () => {
       const formData = new FormData();
 
       const metadata = invoiceEntries.map(entry => ({
+        isManual: true,
         serialNumber: String(entry.serialNumber).trim(),
         invoiceNumber: String(entry.invoiceNumber).trim(),
-        startDate: entry.startDate,
-        endDate: entry.endDate
+        startDate: entry.startDate ? entry.startDate : null,
+        endDate: entry.endDate ? entry.endDate : null
       }));
       formData.append('invoices', JSON.stringify(metadata));
       invoiceEntries.forEach((entry, invoiceIndex) => {
@@ -666,7 +678,7 @@ const Invoices = () => {
                   {/* START DATE */}
                   <div>
                     <label style={{ fontSize: '12px', color: '#64748b', fontWeight: 700, display: 'block', marginBottom: '8px', letterSpacing: '0.5px' }}>
-                      START DATE *
+                      START DATE (OPTIONAL)
                     </label>
                     <input 
                       type="date" 
@@ -674,14 +686,13 @@ const Invoices = () => {
                       value={entry.startDate} 
                       onChange={(e) => updateEntryField(entry.id, 'startDate', e.target.value)}
                       max={new Date().toISOString().split('T')[0]}
-                      required
                     />
                   </div>
 
                   {/* END DATE */}
                   <div>
                     <label style={{ fontSize: '12px', color: '#64748b', fontWeight: 700, display: 'block', marginBottom: '8px', letterSpacing: '0.5px' }}>
-                      END DATE *
+                      END DATE (OPTIONAL)
                     </label>
                     <input 
                       type="date" 
@@ -689,12 +700,11 @@ const Invoices = () => {
                       value={entry.endDate} 
                       onChange={(e) => updateEntryField(entry.id, 'endDate', e.target.value)}
                       max={new Date().toISOString().split('T')[0]}
-                      required
                     />
                   </div>
                 </div>
 
-                {/* OPTIONAL IMAGE UPLOAD SECTION */}
+                {/* MANDATORY INVOICE FILE UPLOAD SECTION */}
                 <div style={{
                   background: 'rgba(255, 255, 255, 0.02)',
                   border: '1px dashed var(--border-color)',
@@ -705,7 +715,7 @@ const Invoices = () => {
                     <div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <label style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-main)', margin: 0 }}>
-                          Upload Invoice Files (Optional)
+                          Upload Invoice Files *
                         </label>
                         <span style={{
                           fontSize: '11px',
@@ -749,7 +759,7 @@ const Invoices = () => {
                     >
                       <Upload size={32} style={{ color: '#3b82f6', margin: '0 auto 10px', display: 'block' }} />
                       <p style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-main)', marginBottom: '4px' }}>
-                        Click to select up to 5 invoice files (optional)
+                        Click to select 1 to 5 invoice files (required)
                       </p>
                       <p style={{ fontSize: '11px', color: 'var(--text-dim)' }}>
                         PNG, JPG, JPEG, WEBP, or PDF up to 10MB per file. Multi-file selection supported.
@@ -1087,7 +1097,7 @@ const Invoices = () => {
                   <td style={{ padding: '16px 24px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px' }}>
                       <Calendar size={14} style={{ color: 'var(--text-dim)' }} />
-                      {new Date(inv.startDate).toLocaleDateString()} - {new Date(inv.endDate).toLocaleDateString()}
+                      {formatBillingPeriod(inv.startDate, inv.endDate)}
                     </div>
                   </td>
 
@@ -1228,7 +1238,7 @@ const Invoices = () => {
               <div style={{ padding: '16px', background: 'rgba(255,255,255,0.02)', borderRadius: '16px', border: '1px solid var(--border-color)' }}>
                 <span style={{ fontSize: '11px', color: 'var(--text-dim)', display: 'block' }}>Billing Period</span>
                 <span style={{ fontSize: '13px', fontWeight: 700 }}>
-                  {new Date(selectedInvoice.startDate).toLocaleDateString()} - {new Date(selectedInvoice.endDate).toLocaleDateString()}
+                  {formatBillingPeriod(selectedInvoice.startDate, selectedInvoice.endDate)}
                 </span>
               </div>
               <div style={{ padding: '16px', background: 'rgba(255,255,255,0.02)', borderRadius: '16px', border: '1px solid var(--border-color)' }}>
