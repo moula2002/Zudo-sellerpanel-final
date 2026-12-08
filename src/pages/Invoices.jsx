@@ -80,6 +80,7 @@ const Invoices = () => {
       id: 1,
       serialNumber: '',
       invoiceNumber: '',
+      totalAmount: '',
       startDate: '',
       endDate: '',
       images: []
@@ -383,6 +384,10 @@ const Invoices = () => {
         setError(`${entryLabel}: Please enter Number of Invoice.`);
         return;
       }
+      if (entry.totalAmount === '' || entry.totalAmount === null || entry.totalAmount === undefined || Number.isNaN(Number(entry.totalAmount)) || Number(entry.totalAmount) < 0) {
+        setError(`${entryLabel}: Please enter a valid Invoice Amount.`);
+        return;
+      }
       if (entry.startDate && entry.endDate && new Date(entry.startDate) > new Date(entry.endDate)) {
         setError(`${entryLabel}: Start Date cannot be after End Date.`);
         return;
@@ -407,6 +412,7 @@ const Invoices = () => {
         isManual: true,
         serialNumber: String(entry.serialNumber).trim(),
         invoiceNumber: String(entry.invoiceNumber).trim(),
+        totalAmount: Number(entry.totalAmount),
         startDate: entry.startDate ? entry.startDate : null,
         endDate: entry.endDate ? entry.endDate : null
       }));
@@ -442,6 +448,7 @@ const Invoices = () => {
           id: Date.now(),
           serialNumber: '',
           invoiceNumber: '',
+          totalAmount: '',
           startDate: '',
           endDate: '',
           images: []
@@ -671,6 +678,25 @@ const Invoices = () => {
                       value={entry.invoiceNumber || ''}
                       onChange={(e) => updateEntryField(entry.id, 'invoiceNumber', e.target.value)}
                       style={{ fontFamily: 'monospace', fontWeight: 600 }}
+                      required
+                    />
+                  </div>
+
+                  {/* INVOICE AMOUNT (Manual Input) */}
+                  <div>
+                    <label htmlFor={`invoice-amt-${entry.id}`} style={{ fontSize: '12px', color: '#64748b', fontWeight: 700, display: 'block', marginBottom: '8px', letterSpacing: '0.5px' }}>
+                      INVOICE AMOUNT (₹) *
+                    </label>
+                    <input
+                      id={`invoice-amt-${entry.id}`}
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      className="input-field"
+                      placeholder="0.00"
+                      value={entry.totalAmount ?? ''}
+                      onChange={(e) => updateEntryField(entry.id, 'totalAmount', e.target.value)}
+                      style={{ fontWeight: 700 }}
                       required
                     />
                   </div>
