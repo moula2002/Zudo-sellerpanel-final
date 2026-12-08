@@ -967,16 +967,7 @@ const Invoices = () => {
           )}
 
           {/* ACTIONS STRIP */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
-            <button
-              type="button"
-              onClick={handleAddInvoiceEntry}
-              disabled={generating}
-              className="btn-secondary"
-              style={{ height: '46px', padding: '0 20px', fontSize: '13px', fontWeight: 700, gap: '8px', borderRadius: '14px' }}
-            >
-              <Plus size={16} /> Add Another Invoice
-            </button>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
             <button 
               type="submit" 
               className="btn-primary" 
