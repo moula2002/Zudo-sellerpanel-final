@@ -634,16 +634,16 @@ const Invoices = () => {
 
                 {/* Required invoice fields */}
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '20px', marginBottom: '20px' }}>
-                  {/* ORDER ID */}
+                  {/* S.NO (Order Selection) */}
                   <div style={{ position: 'relative' }}>
                     <label htmlFor={`invoice-order-search-${entry.id}`} style={{ fontSize: '12px', color: '#64748b', fontWeight: 700, display: 'block', marginBottom: '8px', letterSpacing: '0.5px' }}>
-                      ORDER ID *
+                      S.NO *
                     </label>
                     <input
                       id={`invoice-order-search-${entry.id}`}
                       type="search"
                       className="input-field"
-                      placeholder={availableOrders.length ? 'Search and select an order' : 'No un-invoiced orders available'}
+                      placeholder={availableOrders.length ? 'Search and select S.No' : 'No un-invoiced entries available'}
                       value={entry.orderId ? `#${orders.find(order => order._id === entry.orderId)?.displayId || entry.orderId}` : entrySearch}
                       disabled={availableOrders.length === 0}
                       autoComplete="off"
@@ -712,10 +712,10 @@ const Invoices = () => {
                     )}
                   </div>
 
-                  {/* INVOICE NUMBER */}
+                  {/* NUMBER OF INVOICE */}
                   <div>
                     <label htmlFor={`invoice-num-${entry.id}`} style={{ fontSize: '12px', color: '#64748b', fontWeight: 700, display: 'block', marginBottom: '8px', letterSpacing: '0.5px' }}>
-                      INVOICE NUMBER
+                      NUMBER OF INVOICE
                     </label>
                     <input
                       id={`invoice-num-${entry.id}`}
@@ -997,9 +997,9 @@ const Invoices = () => {
         <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
           <thead>
             <tr style={{ borderBottom: '1px solid var(--border-color)', background: 'var(--glass-bg)' }}>
-              <th style={{ padding: '16px 24px', color: 'var(--text-dim)', fontSize: '12px', fontWeight: 700, letterSpacing: '0.5px' }}>INVOICE NUMBER</th>
-              <th style={{ padding: '16px 24px', color: 'var(--text-dim)', fontSize: '12px', fontWeight: 700, letterSpacing: '0.5px' }}>ORDER ID</th>
-              <th style={{ padding: '16px 24px', color: 'var(--text-dim)', fontSize: '12px', fontWeight: 700, letterSpacing: '0.5px' }}>INVOICE IMAGES</th>
+              <th style={{ padding: '16px 24px', color: 'var(--text-dim)', fontSize: '12px', fontWeight: 700, letterSpacing: '0.5px' }}>S.NO</th>
+              <th style={{ padding: '16px 24px', color: 'var(--text-dim)', fontSize: '12px', fontWeight: 700, letterSpacing: '0.5px' }}>NUMBER OF INVOICE</th>
+              <th style={{ padding: '16px 24px', color: 'var(--text-dim)', fontSize: '12px', fontWeight: 700, letterSpacing: '0.5px' }}>INVOICE FILES</th>
               <th style={{ padding: '16px 24px', color: 'var(--text-dim)', fontSize: '12px', fontWeight: 700, letterSpacing: '0.5px' }}>BILLING PERIOD</th>
               <th style={{ padding: '16px 24px', color: 'var(--text-dim)', fontSize: '12px', fontWeight: 700, letterSpacing: '0.5px' }}>INVOICE AMOUNT</th>
               <th style={{ padding: '16px 24px', color: 'var(--text-dim)', fontSize: '12px', fontWeight: 700, letterSpacing: '0.5px' }}>STATUS</th>
@@ -1019,14 +1019,29 @@ const Invoices = () => {
                   No invoices generated yet. Generate your first invoice above.
                 </td>
               </tr>
-            ) : invoices.map((inv) => {
+            ) : invoices.map((inv, invIdx) => {
               const imgCount = inv.imageCount || (inv.hasInvoiceImage ? 1 : 0);
               const blobUrl = imageBlobs[inv._id]?.primary;
               const isLoadingImg = imageLoading[`${inv._id}_primary`];
 
               return (
                 <tr key={inv._id} style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.02)' }} className="table-row-hover">
-                  {/* INVOICE NUMBER */}
+                  {/* S.NO */}
+                  <td style={{ padding: '16px 24px', fontWeight: 700 }}>
+                    <span style={{
+                      background: 'rgba(255, 255, 255, 0.04)',
+                      color: 'var(--text-main)',
+                      padding: '4px 10px',
+                      borderRadius: '8px',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      fontFamily: 'monospace'
+                    }}>
+                      {invIdx + 1}
+                    </span>
+                  </td>
+
+                  {/* NUMBER OF INVOICE */}
                   <td style={{ padding: '16px 24px', fontWeight: 700 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <span style={{
@@ -1041,21 +1056,6 @@ const Invoices = () => {
                         {getInvoiceNumberDisplay(inv)}
                       </span>
                     </div>
-                  </td>
-
-                  {/* ORDER ID */}
-                  <td style={{ padding: '16px 24px' }}>
-                    <span style={{
-                      background: 'rgba(255, 255, 255, 0.04)',
-                      color: 'var(--text-main)',
-                      padding: '4px 10px',
-                      borderRadius: '8px',
-                      fontSize: '12px',
-                      fontWeight: 700,
-                      fontFamily: 'monospace'
-                    }}>
-                      {getOrderReferenceDisplay(inv)}
-                    </span>
                   </td>
 
                   {/* INVOICE FILES (THUMBNAIL & COUNT) */}
