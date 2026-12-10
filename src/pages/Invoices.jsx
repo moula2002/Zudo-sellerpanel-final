@@ -946,20 +946,19 @@ const Invoices = () => {
               <th style={{ padding: '16px 24px', color: 'var(--text-dim)', fontSize: '12px', fontWeight: 700, letterSpacing: '0.5px' }}>NUMBER OF INVOICE</th>
               <th style={{ padding: '16px 24px', color: 'var(--text-dim)', fontSize: '12px', fontWeight: 700, letterSpacing: '0.5px' }}>INVOICE FILES</th>
               <th style={{ padding: '16px 24px', color: 'var(--text-dim)', fontSize: '12px', fontWeight: 700, letterSpacing: '0.5px' }}>BILLING PERIOD</th>
-              <th style={{ padding: '16px 24px', color: 'var(--text-dim)', fontSize: '12px', fontWeight: 700, letterSpacing: '0.5px' }}>STATUS</th>
               <th style={{ padding: '16px 24px', color: 'var(--text-dim)', fontSize: '12px', fontWeight: 700, letterSpacing: '0.5px' }}>ACTIONS</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan="6" style={{ padding: '40px', textAlign: 'center' }}>
+                <td colSpan="5" style={{ padding: '40px', textAlign: 'center' }}>
                   <div className="animate-spin" style={{ display: 'inline-block' }}><FileText size={24} /></div>
                 </td>
               </tr>
             ) : invoices.length === 0 ? (
               <tr>
-                <td colSpan="6" style={{ padding: '40px', textAlign: 'center', color: '#94a3b8' }}>
+                <td colSpan="5" style={{ padding: '40px', textAlign: 'center', color: '#94a3b8' }}>
                   No invoices generated yet. Generate your first invoice above.
                 </td>
               </tr>
@@ -1100,20 +1099,6 @@ const Invoices = () => {
                     </div>
                   </td>
 
-                  {/* STATUS */}
-                  <td style={{ padding: '16px 24px' }}>
-                    <span style={{ 
-                      padding: '6px 12px', 
-                      borderRadius: '20px', 
-                      fontSize: '11px', 
-                      fontWeight: 700,
-                      background: inv.status === 'Cleared' ? 'rgba(34, 197, 94, 0.1)' : 'rgba(234, 179, 8, 0.1)',
-                      color: inv.status === 'Cleared' ? '#22c55e' : '#eab308'
-                    }}>
-                      {inv.status}
-                    </span>
-                  </td>
-
                   {/* ACTIONS: View, PDF, Delete */}
                   <td style={{ padding: '16px 24px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -1233,21 +1218,6 @@ const Invoices = () => {
                 <span style={{ fontSize: '11px', color: 'var(--text-dim)', display: 'block' }}>Billing Period</span>
                 <span style={{ fontSize: '13px', fontWeight: 700 }}>
                   {formatBillingPeriod(selectedInvoice.startDate, selectedInvoice.endDate)}
-                </span>
-              </div>
-              <div style={{ padding: '16px', background: 'rgba(255,255,255,0.02)', borderRadius: '16px', border: '1px solid var(--border-color)' }}>
-                <span style={{ fontSize: '11px', color: 'var(--text-dim)', display: 'block' }}>Status</span>
-                <span style={{ 
-                  display: 'inline-block',
-                  marginTop: '4px',
-                  padding: '4px 10px', 
-                  borderRadius: '12px', 
-                  fontSize: '11px', 
-                  fontWeight: 800,
-                  background: selectedInvoice.status === 'Cleared' ? 'rgba(34, 197, 94, 0.1)' : 'rgba(234, 179, 8, 0.1)',
-                  color: selectedInvoice.status === 'Cleared' ? '#22c55e' : '#eab308'
-                }}>
-                  {selectedInvoice.status}
                 </span>
               </div>
               <div style={{ padding: '16px', background: 'rgba(255,255,255,0.02)', borderRadius: '16px', border: '1px solid var(--border-color)' }}>
