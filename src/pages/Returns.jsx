@@ -179,7 +179,7 @@ const Returns = () => {
           <h3 style={{ fontSize: '16px', fontWeight: 700, margin: 0 }}>Items to Return</h3>
           {(() => {
             const returnedItems = order.items?.filter(item => item.returnStatus && item.returnStatus !== 'None') || [];
-            const totalReturnCost = returnedItems.reduce((sum, item) => sum + ((Number(item.quantity) || 0) * (Number(item.price) || 0)), 0);
+            const totalReturnCost = returnedItems.reduce((sum, item) => sum + ((Number(item.quantity) || 0) * (Number(item.sellerPrice ?? item.sellerB2bPrice ?? item.basePrice ?? item.normalPrice ?? item.price) || 0)), 0);
             if (returnedItems.length > 0 && totalReturnCost > 0) {
               return (
                 <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-main)', background: 'rgba(99, 102, 241, 0.1)', padding: '4px 10px', borderRadius: '8px' }}>
@@ -193,7 +193,7 @@ const Returns = () => {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           {order.items?.filter(item => item.returnStatus && item.returnStatus !== 'None').map((item, idx) => {
             const qty = Number(item.quantity) || 0;
-            const unitPrice = Number(item.price) || 0;
+            const unitPrice = Number(item.sellerPrice ?? item.sellerB2bPrice ?? item.basePrice ?? item.normalPrice ?? item.price) || 0;
             const totalCost = qty * unitPrice;
             const itemCfg = getReturnStatusConfig(item.returnStatus);
 
