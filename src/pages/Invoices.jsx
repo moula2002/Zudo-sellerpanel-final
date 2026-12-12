@@ -1153,6 +1153,22 @@ const Invoices = () => {
                           <Trash2 size={14} />
                         )}
                       </button>
+                      <span
+                        title={inv.status === 'Cleared' ? 'Payment Confirmed' : 'Payment Not Confirmed'}
+                        style={{
+                          background: inv.status === 'Cleared' ? 'rgba(34, 197, 94, 0.12)' : 'rgba(239, 68, 68, 0.12)',
+                          color: inv.status === 'Cleared' ? '#22c55e' : '#ef4444',
+                          border: `1px solid ${inv.status === 'Cleared' ? 'rgba(34, 197, 94, 0.25)' : 'rgba(239, 68, 68, 0.25)'}`,
+                          borderRadius: '10px',
+                          padding: '6px 10px',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0
+                        }}
+                      >
+                        <CheckCircle size={15} />
+                      </span>
                     </div>
                   </td>
                 </tr>
