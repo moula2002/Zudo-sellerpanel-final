@@ -19,7 +19,9 @@ const isPdfAttachment = (fileObj) => {
 const formatDateOrDash = (value) => {
   if (!value) return '—';
   const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleDateString();
+  return Number.isNaN(d.getTime())
+    ? '—'
+    : d.toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' });
 };
 
 const formatBillingPeriod = (startDate, endDate) => {
