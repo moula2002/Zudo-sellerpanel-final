@@ -1028,13 +1028,14 @@ const EditProduct = () => {
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  <label style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-main)' }}>HSN Code</label>
+                  <label style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-main)' }}>HSN Code *</label>
                   <input
                     type="text"
                     className="input-field"
                     placeholder="e.g. 25010090"
                     value={formData.hsn}
                     onChange={e => setFormData({ ...formData, hsn: e.target.value })}
+                    required
                   />
                 </div>
 

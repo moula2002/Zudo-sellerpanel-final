@@ -294,9 +294,6 @@ const Orders = () => {
                   </div>
                   <div style={{ fontSize: '12px', color: 'var(--text-dim)' }}>
                     Qty: {item.quantity} × ₹{item.normalPrice !== undefined && item.normalPrice !== null ? item.normalPrice : (item.netPrice !== undefined ? item.netPrice : item.price)} (Seller Payout)
-                    {item.price && item.normalPrice && item.price !== item.normalPrice && (
-                      <span style={{ color: '#22c55e', marginLeft: '6px', fontSize: '11px' }}>• Cust: ₹{item.price}</span>
-                    )}
                   </div>
                   {item.unitSize && item.unitSize !== 1 && (
                     <div style={{ fontSize: '11px', color: '#6366f1', marginTop: '2px', fontWeight: 600 }}>

@@ -959,7 +959,7 @@ const AddProduct = () => {
 
               <div>
                 <label style={{ display: 'block', fontSize: '13px', color: 'var(--text-main)', marginBottom: '8px', fontWeight: 500 }}>
-                  HSN Code
+                  HSN Code *
                 </label>
                 <input 
                   type="text" 
@@ -968,6 +968,7 @@ const AddProduct = () => {
                   value={formData.hsn} 
                   onChange={handleInputChange} 
                   placeholder="e.g. 25010090" 
+                  required
                 />
               </div>
 
