@@ -4,7 +4,7 @@ import api, { getImageUrl } from '../utils/api';
 import { Store, MapPin, Phone, Building2, Package, ShoppingBag, TrendingUp, Plus, ArrowRight, Boxes, AlertTriangle } from 'lucide-react';
 import Layout from '../components/Layout';
 
-const StatCard = ({ icon: Icon, label, value, color, onClick }) => (
+const StatCard = ({ icon: Icon, label, value, color, onClick, subtext }) => (
   <div 
     className="glass-card" 
     style={{ 
@@ -26,6 +26,9 @@ const StatCard = ({ icon: Icon, label, value, color, onClick }) => (
     <div>
       <div style={{ fontSize: '12px', color: 'var(--text-dim)', fontWeight: 500 }}>{label}</div>
       <div style={{ fontSize: '24px', fontWeight: 700, color: 'var(--text-main)', marginTop: '2px' }}>{value}</div>
+      {subtext && (
+        <div style={{ fontSize: '11px', color: 'var(--text-dim)', marginTop: '4px', fontWeight: 500 }}>{subtext}</div>
+      )}
     </div>
   </div>
 );
@@ -170,6 +173,7 @@ const Dashboard = () => {
           label="Outstanding" 
           value={`₹${(stats.outstandingPayments || 0).toLocaleString()}`} 
           color="#22c55e" 
+          subtext="Return & Refund should not detected"
         />
         <StatCard 
           icon={AlertTriangle} 
