@@ -173,7 +173,7 @@ const Dashboard = () => {
           label="Outstanding" 
           value={`₹${(stats.outstandingPayments || 0).toLocaleString()}`} 
           color="#22c55e" 
-          subtext="Return & Refund should not detected"
+          subtext="Returns & Refunds should be manually detected"
         />
         <StatCard 
           icon={AlertTriangle} 
