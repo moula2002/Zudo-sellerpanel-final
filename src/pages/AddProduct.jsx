@@ -874,7 +874,7 @@ const AddProduct = () => {
 
               <div>
                 <label style={{ display: 'block', fontSize: '13px', color: 'var(--text-main)', marginBottom: '8px', fontWeight: 600 }}>
-                  Base Price (₹) *
+                  Price (₹) *
                 </label>
                 <input 
                   type="number" 

@@ -962,7 +962,7 @@ const EditProduct = () => {
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  <label style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-main)' }}>Base Price (₹) *</label>
+                  <label style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-main)' }}>Price (₹) *</label>
                   <div style={{ position: 'relative' }}>
                     <IndianRupee size={16} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-dim)' }} />
                     <input
