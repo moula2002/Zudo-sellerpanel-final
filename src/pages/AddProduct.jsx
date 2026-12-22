@@ -66,6 +66,7 @@ const AddProduct = () => {
     commissionType: 'flat',
     commissionValue: 0,
     gstPercent: 0,
+    minOrderQuantity: 1,
     moq: 1,
     unit: 'BAG',
     packagingType: 'BAG',
@@ -530,6 +531,7 @@ const AddProduct = () => {
       data.append('commissionAmount', 0);
       
       data.append('gstPercent', gstNum);
+      data.append('minOrderQuantity', parseInt(formData.minOrderQuantity, 10) || 1);
       if (formData.mrp !== '' && formData.mrp !== undefined && formData.mrp !== null) {
         const parsedMrp = parseFloat(formData.mrp);
         if (!Number.isNaN(parsedMrp)) {
@@ -1015,6 +1017,22 @@ const AddProduct = () => {
               </div>
 
               
+
+              <div>
+                <label style={{ display: 'block', fontSize: '13px', color: 'var(--text-main)', marginBottom: '8px', fontWeight: 600 }}>
+                  Minimum order quantity *
+                </label>
+                <input 
+                  type="number" 
+                  name="minOrderQuantity" 
+                  className="input-field" 
+                  value={formData.minOrderQuantity} 
+                  onChange={handleInputChange} 
+                  required 
+                  min="1" 
+                  placeholder="1"
+                />
+              </div>
 
               <div>
                 <label style={{ display: 'block', fontSize: '13px', color: 'var(--text-main)', marginBottom: '8px', fontWeight: 600 }}>
