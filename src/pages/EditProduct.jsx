@@ -52,7 +52,7 @@ const EditProduct = () => {
 
   const [categories, setCategories] = useState([]);
   const [commissions, setCommissions] = useState([]);
-  const [selectedImage, setSelectedImage] = useState(null);
+  const [mediaImages, setMediaImages] = useState([]);
   const [b2bVariants, setB2bVariants] = useState([]);
   const [previews, setPreviews] = useState({ image: null });
   const [loading, setLoading] = useState(false);
@@ -260,8 +260,12 @@ const EditProduct = () => {
         }
 
         setB2bVariants(parsedB2b);
-        if (p.imageUrl) {
-          setPreviews(prev => ({ ...prev, image: getImageUrl(p.imageUrl) }));
+        const existingImages = Array.isArray(p.images) && p.images.length > 0
+          ? p.images.filter(Boolean).slice(0, 3)
+          : (p.imageUrl ? [p.imageUrl] : []);
+        setMediaImages(existingImages.map(url => ({ url, preview: getImageUrl(url) })));
+        if (existingImages[0]) {
+          setPreviews(prev => ({ ...prev, image: getImageUrl(existingImages[0]) }));
         }
       } catch (err) {
         console.error('Failed to fetch data:', err);
@@ -348,11 +352,36 @@ const EditProduct = () => {
   };
 
   const handleImageChange = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      setSelectedImage(file);
-      setPreviews({ ...previews, image: URL.createObjectURL(file) });
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+
+    const remainingSlots = 3 - mediaImages.length;
+    if (remainingSlots <= 0) {
+      alert('Maximum 3 product images are allowed. Remove an image to add another.');
+      e.target.value = '';
+      return;
     }
+    if (files.length > remainingSlots) {
+      alert(`Maximum 3 product images are allowed. Only the first ${remainingSlots} image(s) were added.`);
+    }
+
+    const newItems = files.slice(0, remainingSlots).map(file => ({
+      url: '',
+      preview: URL.createObjectURL(file),
+      file
+    }));
+    const updated = [...mediaImages, ...newItems];
+    setMediaImages(updated);
+    if (updated[0]) {
+      setPreviews(prev => ({ ...prev, image: updated[0].preview }));
+    }
+    e.target.value = '';
+  };
+
+  const handleRemoveMediaImage = (indexToRemove) => {
+    const updated = mediaImages.filter((_, idx) => idx !== indexToRemove);
+    setMediaImages(updated);
+    setPreviews(prev => ({ ...prev, image: updated[0]?.preview || null }));
   };
 
   const handleAddB2b = () => setB2bVariants(prev => [
@@ -612,17 +641,29 @@ const EditProduct = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (mediaImages.length === 0) {
+      alert('Please upload at least 1 product image');
+      return;
+    }
+    if (mediaImages.length > 3) {
+      alert('Maximum 3 product images are allowed');
+      return;
+    }
     setLoading(true);
 
     try {
-      let imageUrl = formData.imageUrl;
-
-      if (selectedImage) {
-        const imgData = new FormData();
-        imgData.append('file', selectedImage);
-        const { data: imgRes } = await uploadApi.post('/upload', imgData);
-        imageUrl = `${IMAGE_BASE_URL}${imgRes.url}`;
+      const finalImages = [];
+      for (const item of mediaImages.slice(0, 3)) {
+        if (item.file) {
+          const imgData = new FormData();
+          imgData.append('file', item.file);
+          const { data: imgRes } = await uploadApi.post('/upload', imgData);
+          finalImages.push(`${IMAGE_BASE_URL}${imgRes.url}`);
+        } else if (item.url) {
+          finalImages.push(item.url);
+        }
       }
+      const imageUrl = finalImages[0] || formData.imageUrl || '';
 
       const unitSizeVal = parseFloat(formData.unitSize) || 1;
       const packagePrice = sellerB2bVal;
@@ -698,6 +739,7 @@ const EditProduct = () => {
         b2b: formattedB2b,
         b2c: [],
         imageUrl,
+        images: finalImages,
         pdfUrl: formData.pdfUrl
       });
 
@@ -1273,16 +1315,25 @@ const EditProduct = () => {
 
             {/* Media Card */}
             <div className="glass-card" style={{ padding: '30px', borderRadius: '30px', border: '1px solid var(--border-color)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '25px' }}>
-                <div style={{ width: '35px', height: '35px', borderRadius: '10px', background: 'rgba(168, 85, 247, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#a855f7' }}>
-                  <Upload size={18} />
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '25px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <div style={{ width: '35px', height: '35px', borderRadius: '10px', background: 'rgba(168, 85, 247, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#a855f7' }}>
+                    <Upload size={18} />
+                  </div>
+                  <h2 style={{ fontSize: '18px', fontWeight: 700 }}>Media</h2>
                 </div>
-                <h2 style={{ fontSize: '18px', fontWeight: 700 }}>Media</h2>
+                <span style={{ fontSize: '12px', fontWeight: 700, color: '#a855f7', background: 'rgba(168, 85, 247, 0.1)', padding: '4px 10px', borderRadius: '999px' }}>
+                  {mediaImages.length}/3
+                </span>
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <div
-                  onClick={() => document.getElementById('image-upload').click()}
+                  onClick={() => {
+                    if (mediaImages.length < 3) {
+                      document.getElementById('image-upload').click();
+                    }
+                  }}
                   style={{
                     width: '100%',
                     aspectRatio: '1',
@@ -1293,7 +1344,7 @@ const EditProduct = () => {
                     flexDirection: 'column',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    cursor: 'pointer',
+                    cursor: mediaImages.length < 3 ? 'pointer' : 'default',
                     overflow: 'hidden',
                     position: 'relative',
                     transition: 'all 0.3s'
@@ -1305,11 +1356,11 @@ const EditProduct = () => {
                       <div style={{ width: '50px', height: '50px', borderRadius: '50%', background: 'var(--border-color)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '12px' }}>
                         <Upload size={24} color="var(--primary)" />
                       </div>
-                      <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-main)' }}>Upload Image</span>
+                      <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-main)' }}>Upload Image (Max 3)</span>
                       <span style={{ fontSize: '11px', color: 'var(--text-dim)', marginTop: '4px' }}>PNG, JPG up to 5MB</span>
                     </>
                   )}
-                  {previews.image && (
+                  {previews.image && mediaImages.length < 3 && (
                     <div style={{
                       position: 'absolute',
                       inset: 0,
@@ -1323,7 +1374,70 @@ const EditProduct = () => {
                       <RefreshCcw size={24} color="white" />
                     </div>
                   )}
-                  <input id="image-upload" type="file" hidden accept="image/*" onChange={handleImageChange} />
+                  <input id="image-upload" type="file" hidden accept="image/*" multiple onChange={handleImageChange} />
+                </div>
+
+                {/* Extra Images Grid (Max 3) */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
+                  {mediaImages.map((imgItem, idx) => (
+                    <div key={idx} style={{ position: 'relative', aspectRatio: '1', borderRadius: '12px', overflow: 'hidden', border: '1px solid var(--border-color)' }}>
+                      <img src={imgItem.preview} alt={`Product ${idx + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                      {idx === 0 && (
+                        <div style={{ position: 'absolute', bottom: '4px', left: '4px', background: 'rgba(99, 102, 241, 0.9)', color: '#fff', fontSize: '9px', fontWeight: 700, padding: '2px 5px', borderRadius: '4px' }}>
+                          Primary
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveMediaImage(idx)}
+                        title="Remove image"
+                        style={{
+                          position: 'absolute',
+                          top: '4px',
+                          right: '4px',
+                          width: '20px',
+                          height: '20px',
+                          borderRadius: '50%',
+                          border: 'none',
+                          background: 'rgba(239, 68, 68, 0.9)',
+                          color: '#fff',
+                          fontSize: '12px',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center'
+                        }}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+
+                  {mediaImages.length < 3 && (
+                    <button
+                      type="button"
+                      onClick={() => document.getElementById('image-upload').click()}
+                      style={{
+                        aspectRatio: '1',
+                        borderRadius: '12px',
+                        border: '1px dashed var(--border-color)',
+                        background: 'rgba(99, 102, 241, 0.05)',
+                        color: 'var(--primary)',
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '4px'
+                      }}
+                    >
+                      <Upload size={16} />
+                      <span>Add ({3 - mediaImages.length} left)</span>
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
