@@ -1292,8 +1292,10 @@ const AddProduct = () => {
                           <span style={{ fontWeight: 700, color: 'var(--text-main)' }}>
                             1 {vPkgType} = {vUnitSize} {vMeas}
                           </span>
-                          <span style={{ color: '#22c55e', fontWeight: 700 }}>
-                            Payout / {vPkgType}: ₹{vSellerPrice.toFixed(2)}
+                          <span style={{ color: vGstRate > 0 ? '#6366f1' : '#22c55e', fontWeight: 700 }}>
+                            {vGstRate > 0
+                              ? `With GST / ${vPkgType}: ₹${vTotalWithGst.toFixed(2)} (Without GST: ₹${vSellerPrice.toFixed(2)})`
+                              : `Without GST / ${vPkgType}: ₹${vSellerPrice.toFixed(2)}`}
                           </span>
                         </div>
                       </div>
