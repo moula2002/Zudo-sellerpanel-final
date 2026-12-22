@@ -27,6 +27,7 @@ const EditProduct = () => {
   const [formData, setFormData] = useState({
     name: '',
     description: '',
+    mrp: '',
     sellerB2bPrice: '',
     b2bPrice: '',
     priceBasis: 'per_package',
@@ -175,6 +176,7 @@ const EditProduct = () => {
         setFormData({
           name: p.name || '',
           description: p.description || '',
+          mrp: p.mrp !== undefined && p.mrp !== null ? String(p.mrp) : '',
           sellerB2bPrice: baseSellerB2bPrice,
           b2bPrice: p.b2bPrice ? String(p.b2bPrice) : (p.price ? String(p.price) : ''),
           priceBasis: loadedPriceBasis,
@@ -726,6 +728,9 @@ const EditProduct = () => {
         customPackagingUnits: customUnitsToSave,
         customMeasurementUnits: customMeasToSave,
         subCategoryId: cleanSubCategoryId,
+        mrp: formData.mrp !== '' && formData.mrp !== undefined && formData.mrp !== null
+          ? (Number.isFinite(parseFloat(formData.mrp)) ? parseFloat(formData.mrp) : null)
+          : null,
         sellerB2bPrice: packagePrice,
         sellerPrice: packagePrice,
         sellerPricePerBaseUnit: sellerB2bVal,
@@ -933,6 +938,26 @@ const EditProduct = () => {
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '20px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <label style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-main)' }}>M.R.P (₹)</label>
+                  <div style={{ position: 'relative' }}>
+                    <IndianRupee size={16} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-dim)' }} />
+                    <input
+                      type="number"
+                      className="input-field"
+                      style={{ paddingLeft: '42px' }}
+                      placeholder="e.g. 100"
+                      value={formData.mrp}
+                      onChange={e => setFormData({ ...formData, mrp: e.target.value })}
+                      min="0"
+                      step="0.01"
+                    />
+                  </div>
+                  <span style={{ fontSize: '11px', color: 'var(--text-dim)' }}>
+                    Static M.R.P price
+                  </span>
+                </div>
+
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   <label style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-main)' }}>Base Price (₹) *</label>
                   <div style={{ position: 'relative' }}>
