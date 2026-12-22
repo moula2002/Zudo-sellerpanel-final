@@ -141,6 +141,22 @@ const CompleteProfile = () => {
       alert('Please enter your PAN Card Number');
       return;
     }
+    if (!formData.branchName.trim()) {
+      alert('Please enter your Bank Branch Name');
+      return;
+    }
+    if (!formData.accountHolderName.trim()) {
+      alert('Please enter the Account Holder Name');
+      return;
+    }
+    if (!formData.accountNumber.trim()) {
+      alert('Please enter your Bank Account Number');
+      return;
+    }
+    if (!formData.ifscCode.trim()) {
+      alert('Please enter your IFSC Code');
+      return;
+    }
 
     setLoading(true);
     try {
@@ -288,41 +304,45 @@ const CompleteProfile = () => {
             <h3 style={{ fontSize: '18px', fontWeight: 700, color: 'var(--text-main)', marginTop: '12px', marginBottom: '4px' }}>Bank Account Details</h3>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <label style={{ fontSize: '14px', fontWeight: 600, color: '#94a3b8' }}>Branch Name</label>
+                <label style={{ fontSize: '14px', fontWeight: 600, color: '#94a3b8' }}>Branch Name *</label>
                 <input
                   type="text"
                   className="input-field"
                   placeholder="e.g. Koramangala Branch"
+                  required
                   value={formData.branchName}
                   onChange={e => setFormData({ ...formData, branchName: e.target.value })}
                 />
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <label style={{ fontSize: '14px', fontWeight: 600, color: '#94a3b8' }}>Account Holder Name</label>
+                <label style={{ fontSize: '14px', fontWeight: 600, color: '#94a3b8' }}>Account Holder Name *</label>
                 <input
                   type="text"
                   className="input-field"
                   placeholder="e.g. Trendy Collections Pvt Ltd"
+                  required
                   value={formData.accountHolderName}
                   onChange={e => setFormData({ ...formData, accountHolderName: e.target.value })}
                 />
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <label style={{ fontSize: '14px', fontWeight: 600, color: '#94a3b8' }}>Account No</label>
+                <label style={{ fontSize: '14px', fontWeight: 600, color: '#94a3b8' }}>Account No *</label>
                 <input
                   type="text"
                   className="input-field"
                   placeholder="e.g. 123456789012"
+                  required
                   value={formData.accountNumber}
                   onChange={e => setFormData({ ...formData, accountNumber: e.target.value })}
                 />
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <label style={{ fontSize: '14px', fontWeight: 600, color: '#94a3b8' }}>IFSC Code</label>
+                <label style={{ fontSize: '14px', fontWeight: 600, color: '#94a3b8' }}>IFSC Code *</label>
                 <input
                   type="text"
                   className="input-field"
                   placeholder="e.g. SBIN0001234"
+                  required
                   value={formData.ifscCode}
                   onChange={e => setFormData({ ...formData, ifscCode: e.target.value.toUpperCase() })}
                 />
