@@ -119,7 +119,21 @@ export const getProductPricingInfo = (product) => {
 };
 
 const ProductDetailModal = ({ product, onClose }) => {
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
+
+  useEffect(() => {
+    setActiveImageIndex(0);
+  }, [product?._id]);
+
   if (!product) return null;
+
+  const productImages = Array.from(new Set(
+    (Array.isArray(product.images) && product.images.length > 0
+      ? product.images
+      : (product.imageUrl ? [product.imageUrl] : [])
+    ).filter(Boolean)
+  ));
+  const activeImageSrc = productImages[activeImageIndex] || productImages[0] || product.imageUrl;
 
   const info = getProductPricingInfo(product);
   const sellerBasePrice = info.sellerBasePrice;
@@ -199,12 +213,45 @@ const ProductDetailModal = ({ product, onClose }) => {
               border: '1px solid rgba(255, 255, 255, 0.05)'
             }}>
               <img 
-                src={getImageUrl(product.imageUrl)} 
+                src={getImageUrl(activeImageSrc)} 
                 alt={product.name}
                 style={{ width: '100%', height: '100%', objectFit: 'contain' }}
                 onError={(e) => { e.target.onerror = null; e.target.src = 'https://placehold.co/400x400?text=No+Image'; }}
               />
             </div>
+
+            {productImages.length > 1 && (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px', marginTop: '12px' }}>
+                {productImages.map((imgUrl, idx) => {
+                  const isActive = idx === activeImageIndex;
+                  return (
+                    <button
+                      key={`${imgUrl}-${idx}`}
+                      type="button"
+                      onClick={() => setActiveImageIndex(idx)}
+                      style={{
+                        padding: 0,
+                        aspectRatio: '1',
+                        borderRadius: '12px',
+                        overflow: 'hidden',
+                        border: isActive ? '2px solid #6366f1' : '1px solid var(--border-color)',
+                        background: 'rgba(255, 255, 255, 0.02)',
+                        cursor: 'pointer',
+                        opacity: isActive ? 1 : 0.75,
+                        transition: 'all 0.2s ease'
+                      }}
+                    >
+                      <img
+                        src={getImageUrl(imgUrl)}
+                        alt={`${product.name} ${idx + 1}`}
+                        style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                        onError={(e) => { e.target.onerror = null; e.target.src = 'https://placehold.co/200x200?text=No+Image'; }}
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
