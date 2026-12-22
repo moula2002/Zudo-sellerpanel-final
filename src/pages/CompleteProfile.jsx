@@ -22,8 +22,10 @@ const CompleteProfile = () => {
     gstNumber: '',
     panNumber: '',
     foodLicenseDoc: '',
-    qrCodeDoc: '',
-    qrOption: ''
+    branchName: '',
+    accountHolderName: '',
+    accountNumber: '',
+    ifscCode: ''
   });
   const [uploading, setUploading] = useState({
     storePic: false,
@@ -31,8 +33,7 @@ const CompleteProfile = () => {
     panDoc: false,
     tradeLicenseDoc: false,
     rmcAmpcDoc: false,
-    foodLicenseDoc: false,
-    qrCodeDoc: false
+    foodLicenseDoc: false
   });
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
@@ -282,15 +283,48 @@ const CompleteProfile = () => {
               <DocumentUpload label="Trade Licence" field="tradeLicenseDoc" value={formData.tradeLicenseDoc} />
               <DocumentUpload label="RMC/AMPC Licence" field="rmcAmpcDoc" value={formData.rmcAmpcDoc} />
               <DocumentUpload label="Food Licence" field="foodLicenseDoc" value={formData.foodLicenseDoc} />
-              <DocumentUpload label="QR Code Upload" field="qrCodeDoc" value={formData.qrCodeDoc} />
+            </div>
+
+            <h3 style={{ fontSize: '18px', fontWeight: 700, color: 'var(--text-main)', marginTop: '12px', marginBottom: '4px' }}>Bank Account Details</h3>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <label style={{ fontSize: '14px', fontWeight: 600, color: '#94a3b8' }}>QR Option / UPI ID</label>
+                <label style={{ fontSize: '14px', fontWeight: 600, color: '#94a3b8' }}>Branch Name</label>
                 <input
                   type="text"
                   className="input-field"
-                  placeholder="e.g. 9876543210@upi or Any Option"
-                  value={formData.qrOption}
-                  onChange={e => setFormData({ ...formData, qrOption: e.target.value })}
+                  placeholder="e.g. Koramangala Branch"
+                  value={formData.branchName}
+                  onChange={e => setFormData({ ...formData, branchName: e.target.value })}
+                />
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <label style={{ fontSize: '14px', fontWeight: 600, color: '#94a3b8' }}>Account Holder Name</label>
+                <input
+                  type="text"
+                  className="input-field"
+                  placeholder="e.g. Trendy Collections Pvt Ltd"
+                  value={formData.accountHolderName}
+                  onChange={e => setFormData({ ...formData, accountHolderName: e.target.value })}
+                />
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <label style={{ fontSize: '14px', fontWeight: 600, color: '#94a3b8' }}>Account No</label>
+                <input
+                  type="text"
+                  className="input-field"
+                  placeholder="e.g. 123456789012"
+                  value={formData.accountNumber}
+                  onChange={e => setFormData({ ...formData, accountNumber: e.target.value })}
+                />
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <label style={{ fontSize: '14px', fontWeight: 600, color: '#94a3b8' }}>IFSC Code</label>
+                <input
+                  type="text"
+                  className="input-field"
+                  placeholder="e.g. SBIN0001234"
+                  value={formData.ifscCode}
+                  onChange={e => setFormData({ ...formData, ifscCode: e.target.value.toUpperCase() })}
                 />
               </div>
             </div>

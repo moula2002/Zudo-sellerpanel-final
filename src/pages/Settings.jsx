@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import api from '../utils/api';
-import { User, Store, Phone, Mail, Building2, MapPin, Loader2, ShieldCheck, Lock, FileText, CheckCircle2 } from 'lucide-react';
+import { User, Store, Phone, Mail, Building2, MapPin, Loader2, ShieldCheck, Lock, FileText, CheckCircle2, Landmark } from 'lucide-react';
 import Layout from '../components/Layout';
 
 const InfoRow = ({ label, value, icon: Icon, color, badge }) => (
@@ -54,6 +54,10 @@ const Settings = () => {
         email: data.email || '',
         gstNumber: data.gstNumber || '',
         panNumber: data.panNumber || '',
+        branchName: data.branchName || '',
+        accountHolderName: data.accountHolderName || '',
+        accountNumber: data.accountNumber || '',
+        ifscCode: data.ifscCode || '',
         isVerified: Boolean(data.isVerified),
         status: data.status || 'Active',
         pickupLocation: typeof data.pickupLocation === 'object' && data.pickupLocation !== null
@@ -237,6 +241,21 @@ const Settings = () => {
                   </span>
                 ) : null}
               />
+            </div>
+          </div>
+
+          {/* Bank Account Details */}
+          <div className="glass-card" style={{ padding: '28px 32px', borderRadius: '20px' }}>
+            <h2 style={{ fontSize: '17px', fontWeight: 700, marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--text-main)' }}>
+              <Landmark size={18} color="var(--primary)" />
+              Bank Account Details
+            </h2>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '0 40px' }}>
+              <InfoRow label="Branch Name" value={profile.branchName} icon={Landmark} color="#6366f1" />
+              <InfoRow label="Account Holder Name" value={profile.accountHolderName} icon={User} color="#8b5cf6" />
+              <InfoRow label="Account No" value={profile.accountNumber} icon={FileText} color="#06b6d4" />
+              <InfoRow label="IFSC Code" value={profile.ifscCode} icon={FileText} color="#22c55e" />
             </div>
           </div>
         </div>
