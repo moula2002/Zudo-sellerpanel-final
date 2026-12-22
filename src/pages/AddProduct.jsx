@@ -27,7 +27,7 @@ const AddProduct = () => {
   const [error, setError] = useState('');
   const [priceTiers, setPriceTiers] = useState([]);
   const [b2bVariants, setB2bVariants] = useState([]);
-  const [imagePreview, setImagePreview] = useState(null);
+  const [imagePreviews, setImagePreviews] = useState([]);
   const [currentSellerInfo, setCurrentSellerInfo] = useState(null);
 
   // Shared Custom Packaging & Measurement Unit Management
@@ -76,7 +76,7 @@ const AddProduct = () => {
     stockStatus: 'Available',
     hsn: '',
     description: '',
-    image: null,
+    images: [],
     pdf: null
   });
 
@@ -143,13 +143,42 @@ const AddProduct = () => {
 
   const handleFileChange = (e) => {
     const { name, files } = e.target;
+    if (!files || files.length === 0) return;
+
+    if (name === 'image' || name === 'images') {
+      const selectedFiles = Array.from(files);
+      const remainingSlots = 3 - formData.images.length;
+      if (remainingSlots <= 0) {
+        setError('Maximum 3 product images are allowed. Remove an image to add another.');
+        e.target.value = '';
+        return;
+      }
+      if (selectedFiles.length > remainingSlots) {
+        setError(`Maximum 3 product images are allowed. Only the first ${remainingSlots} image(s) were added.`);
+      } else {
+        setError('');
+      }
+      const filesToAdd = selectedFiles.slice(0, remainingSlots);
+      const newPreviews = filesToAdd.map(file => URL.createObjectURL(file));
+      setFormData(prev => ({ ...prev, images: [...prev.images, ...filesToAdd] }));
+      setImagePreviews(prev => [...prev, ...newPreviews]);
+      e.target.value = '';
+      return;
+    }
+
     const file = files[0];
     if (file) {
       setFormData(prev => ({ ...prev, [name]: file }));
-      if (name === 'image') {
-        setImagePreview(URL.createObjectURL(file));
-      }
     }
+  };
+
+  const handleRemoveImage = (indexToRemove) => {
+    setFormData(prev => ({
+      ...prev,
+      images: prev.images.filter((_, idx) => idx !== indexToRemove)
+    }));
+    setImagePreviews(prev => prev.filter((_, idx) => idx !== indexToRemove));
+    setError('');
   };
 
   // Synchronization: First B2B Variant is automatically created and synced with Main B2B Pricing
@@ -462,8 +491,12 @@ const AddProduct = () => {
       setError('Please enter a valid base price greater than 0');
       return;
     }
-    if (!formData.image) {
-      setError('Please upload a product image');
+    if (!formData.images || formData.images.length === 0) {
+      setError('Please upload at least 1 product image');
+      return;
+    }
+    if (formData.images.length > 3) {
+      setError('Maximum 3 product images are allowed');
       return;
     }
 
@@ -531,8 +564,10 @@ const AddProduct = () => {
         data.append('sellerId', formData.sellerId);
       }
 
-      // File assets
-      if (formData.image) data.append('image', formData.image);
+      // File assets (up to 3 images + optional PDF)
+      formData.images.slice(0, 3).forEach((imgFile) => {
+        data.append('images', imgFile);
+      });
       if (formData.pdf) data.append('pdf', formData.pdf);
 
       // Format B2B Variants
@@ -1316,35 +1351,77 @@ const AddProduct = () => {
               Media Assets
             </h3>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '24px' }}>
-              {/* Product Image */}
+              {/* Product Images (Max 3) */}
               <div style={{ background: 'var(--card-bg)', padding: '24px', borderRadius: '16px', border: '1px dashed var(--border-color)', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <div style={{ padding: '10px', background: 'rgba(99, 102, 241, 0.1)', borderRadius: '10px', color: '#6366f1' }}>
-                    <ImageIcon size={20} />
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <div style={{ padding: '10px', background: 'rgba(99, 102, 241, 0.1)', borderRadius: '10px', color: '#6366f1' }}>
+                      <ImageIcon size={20} />
+                    </div>
+                    <div>
+                      <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-main)' }}>Product Images * (Max 3)</div>
+                      <div style={{ fontSize: '12px', color: 'var(--text-dim)' }}>JPEG, PNG, WEBP (Max 5MB each, up to 3 images)</div>
+                    </div>
                   </div>
-                  <div>
-                    <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-main)' }}>Product Image *</div>
-                    <div style={{ fontSize: '12px', color: 'var(--text-dim)' }}>JPEG, PNG, WEBP (Max 5MB)</div>
-                  </div>
+                  <span style={{ fontSize: '12px', fontWeight: 700, color: '#6366f1', background: 'rgba(99, 102, 241, 0.1)', padding: '4px 10px', borderRadius: '999px' }}>
+                    {imagePreviews.length}/3
+                  </span>
                 </div>
 
-                {imagePreview && (
-                  <div style={{ position: 'relative', width: '100%', height: '140px', borderRadius: '12px', overflow: 'hidden', border: '1px solid var(--border-color)' }}>
-                    <img src={imagePreview} alt="Preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                    <div style={{ position: 'absolute', bottom: '8px', right: '8px', background: 'rgba(0,0,0,0.6)', color: '#fff', fontSize: '11px', padding: '3px 8px', borderRadius: '6px' }}>
-                      Selected
-                    </div>
+                {imagePreviews.length > 0 && (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
+                    {imagePreviews.map((previewUrl, idx) => (
+                      <div key={idx} style={{ position: 'relative', width: '100%', height: '100px', borderRadius: '12px', overflow: 'hidden', border: '1px solid var(--border-color)' }}>
+                        <img src={previewUrl} alt={`Preview ${idx + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                        {idx === 0 && (
+                          <div style={{ position: 'absolute', bottom: '6px', left: '6px', background: 'rgba(99, 102, 241, 0.9)', color: '#fff', fontSize: '10px', fontWeight: 700, padding: '2px 6px', borderRadius: '4px' }}>
+                            Primary
+                          </div>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveImage(idx)}
+                          title="Remove image"
+                          style={{
+                            position: 'absolute',
+                            top: '6px',
+                            right: '6px',
+                            width: '22px',
+                            height: '22px',
+                            borderRadius: '50%',
+                            border: 'none',
+                            background: 'rgba(239, 68, 68, 0.9)',
+                            color: '#fff',
+                            fontSize: '12px',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center'
+                          }}
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
                   </div>
                 )}
 
-                <input 
-                  type="file" 
-                  name="image" 
-                  onChange={handleFileChange} 
-                  accept="image/*" 
-                  required={!imagePreview} 
-                  style={{ width: '100%', fontSize: '13px' }} 
-                />
+                {imagePreviews.length < 3 ? (
+                  <input 
+                    type="file" 
+                    name="images" 
+                    multiple
+                    onChange={handleFileChange} 
+                    accept="image/*" 
+                    required={imagePreviews.length === 0} 
+                    style={{ width: '100%', fontSize: '13px' }} 
+                  />
+                ) : (
+                  <div style={{ fontSize: '12px', fontWeight: 600, color: '#22c55e' }}>
+                    Maximum 3 images selected. Remove an image to upload another.
+                  </div>
+                )}
               </div>
 
               {/* Product Brochure PDF */}
