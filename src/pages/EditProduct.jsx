@@ -925,6 +925,19 @@ const EditProduct = () => {
                     max="100"
                     step="0.01"
                   />
+                  <div style={{
+                    padding: '8px 12px',
+                    borderRadius: '10px',
+                    background: gstPercentNum > 0 ? 'linear-gradient(135deg, #4338ca, #6366f1)' : '#334155',
+                    color: '#ffffff',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    lineHeight: 1.4
+                  }}>
+                    {gstPercentNum > 0
+                      ? `With GST Product Price: ₹${pricingBreakdown.customerPricePerPackage.toFixed(2)} (Base ₹${sellerB2bVal.toFixed(2)} + ${gstPercentNum}% GST)`
+                      : `Without GST Amount: ₹${sellerB2bVal.toFixed(2)} (No GST applied)`}
+                  </div>
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>

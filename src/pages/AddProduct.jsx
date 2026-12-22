@@ -937,6 +937,20 @@ const AddProduct = () => {
                   step="0.1" 
                   placeholder="0"
                 />
+                <div style={{
+                  marginTop: '8px',
+                  padding: '8px 12px',
+                  borderRadius: '10px',
+                  background: gstNum > 0 ? 'linear-gradient(135deg, #4338ca, #6366f1)' : '#334155',
+                  color: '#ffffff',
+                  fontSize: '12px',
+                  fontWeight: 600,
+                  lineHeight: 1.4
+                }}>
+                  {gstNum > 0
+                    ? `With GST Product Price: ₹${b2bPricing.customerPricePerPackage.toFixed(2)} (Base ₹${sellerB2bVal.toFixed(2)} + ${gstNum}% GST)`
+                    : `Without GST Amount: ₹${sellerB2bVal.toFixed(2)} (No GST applied)`}
+                </div>
               </div>
 
               
