@@ -33,6 +33,7 @@ const EditProduct = () => {
     priceBasis: 'per_package',
     commissionType: 'flat',
     commissionValue: '2',
+    minOrderQuantity: '1',
     moq: '1',
     unit: 'BAG',
     packagingType: 'BAG',
@@ -182,6 +183,7 @@ const EditProduct = () => {
           priceBasis: loadedPriceBasis,
           commissionType: commType,
           commissionValue: commVal,
+          minOrderQuantity: (p.minOrderQuantity !== undefined && p.minOrderQuantity !== null) ? String(p.minOrderQuantity) : '1',
           moq: (p.moq !== undefined && p.moq !== null) ? String(p.moq) : ((p.maxOrderQuantity !== undefined && p.maxOrderQuantity !== null) ? String(p.maxOrderQuantity) : '1'),
           unit: loadedPackaging,
           packagingType: loadedPackaging,
@@ -716,6 +718,7 @@ const EditProduct = () => {
 
       await api.put(`/products/${id}`, {
         ...formData,
+        minOrderQuantity: parseInt(formData.minOrderQuantity, 10) || 1,
         stock: parseInt(formData.stock, 10) || 0,
         unit: formData.unit ? formData.unit.toUpperCase() : 'BAG',
         packagingType: (formData.packagingType || formData.unit || 'BAG').toUpperCase(),
@@ -1094,6 +1097,19 @@ const EditProduct = () => {
                 </div>
 
 
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <label style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-main)' }}>Minimum order quantity *</label>
+                  <input
+                    type="number"
+                    className="input-field"
+                    placeholder="1"
+                    value={formData.minOrderQuantity}
+                    onChange={e => setFormData({ ...formData, minOrderQuantity: e.target.value })}
+                    required
+                    min="1"
+                  />
+                </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   <label style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-main)' }}>Maximum order quantity</label>
