@@ -59,6 +59,7 @@ const AddProduct = () => {
     name: '',
     categoryId: '',
     subCategoryId: '',
+    mrp: '',
     sellerB2bPrice: '',
     b2bPrice: '',
     priceBasis: 'per_package',
@@ -529,6 +530,12 @@ const AddProduct = () => {
       data.append('commissionAmount', 0);
       
       data.append('gstPercent', gstNum);
+      if (formData.mrp !== '' && formData.mrp !== undefined && formData.mrp !== null) {
+        const parsedMrp = parseFloat(formData.mrp);
+        if (!Number.isNaN(parsedMrp)) {
+          data.append('mrp', parsedMrp);
+        }
+      }
       data.append('moq', parseInt(formData.moq) || 1);
       data.append('unit', (formData.unit || 'BAG').trim().toUpperCase());
       data.append('packagingType', (formData.packagingType || formData.unit || 'BAG').trim().toUpperCase());
@@ -844,6 +851,25 @@ const AddProduct = () => {
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '13px', color: 'var(--text-main)', marginBottom: '8px', fontWeight: 600 }}>
+                  M.R.P (₹)
+                </label>
+                <input 
+                  type="number" 
+                  name="mrp" 
+                  className="input-field" 
+                  value={formData.mrp} 
+                  onChange={handleInputChange} 
+                  min="0" 
+                  step="0.01" 
+                  placeholder="e.g. 100" 
+                />
+                <span style={{ fontSize: '11px', color: 'var(--text-dim)', marginTop: '4px', display: 'block' }}>
+                  Static M.R.P price
+                </span>
+              </div>
+
               <div>
                 <label style={{ display: 'block', fontSize: '13px', color: 'var(--text-main)', marginBottom: '8px', fontWeight: 600 }}>
                   Base Price (₹) *
