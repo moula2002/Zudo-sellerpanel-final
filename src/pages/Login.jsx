@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../utils/api';
 import { Mail, Lock, Loader2, Store, Eye, EyeOff } from 'lucide-react';
@@ -11,41 +11,59 @@ const Login = () => {
   const [error, setError] = useState('');
   const [locations, setLocations] = useState([]);
   const [selectedLocation, setSelectedLocation] = useState('');
-  const [fetchingLocations, setFetchingLocations] = useState(true);
+  const [resolvingLocations, setResolvingLocations] = useState(false);
+  const [locationResolved, setLocationResolved] = useState(false);
   const navigate = useNavigate();
 
-  React.useEffect(() => {
-    const fetchLocations = async () => {
+  // Resolve ONLY the location(s) assigned by Admin when seller enters email and password
+  useEffect(() => {
+    const cleanEmail = email.trim();
+    if (!cleanEmail || !cleanEmail.includes('@') || !password) {
+      setLocations([]);
+      setSelectedLocation('');
+      setLocationResolved(false);
+      setResolvingLocations(false);
+      return;
+    }
+
+    let cancelled = false;
+    setResolvingLocations(true);
+    const timer = setTimeout(async () => {
       try {
-        const { data } = await api.get('/locations');
-        setLocations(data);
-        // Set default location if available–
-        if (data.length > 0) {
-          const storedLoc = localStorage.getItem('zudo_seller_location');
-          if (storedLoc) {
-            const matchedLoc = data.find(l =>
-              l.name === storedLoc ||
-              l.dbName === storedLoc ||
-              l.name === `zudo-${storedLoc}` ||
-              l.dbName === `zudo-${storedLoc}`
-            );
-            if (matchedLoc) {
-              setSelectedLocation(matchedLoc.name);
-            } else {
-              setSelectedLocation(data[0].name);
-            }
-          } else {
-            setSelectedLocation(data[0].name);
-          }
+        const { data } = await api.post(
+          '/sellers/resolve-locations',
+          { email: cleanEmail, password },
+          { headers: { 'x-location': 'global' } }
+        );
+        if (cancelled) return;
+        const matched = Array.isArray(data?.locations) ? data.locations : [];
+        setLocations(matched);
+        setLocationResolved(true);
+        if (matched.length === 1) {
+          setSelectedLocation(matched[0].dbName || matched[0].name || '');
+        } else {
+          setSelectedLocation((prev) =>
+            matched.some((l) => (l.dbName || l.name) === prev) ? prev : ''
+          );
         }
       } catch (err) {
-        console.error('Failed to fetch locations', err);
+        if (!cancelled) {
+          setLocations([]);
+          setSelectedLocation('');
+          setLocationResolved(true);
+        }
       } finally {
-        setFetchingLocations(false);
+        if (!cancelled) {
+          setResolvingLocations(false);
+        }
       }
+    }, 350);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
     };
-    fetchLocations();
-  }, []);
+  }, [email, password]);
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -56,19 +74,59 @@ const Login = () => {
     localStorage.removeItem('zudo_seller_token');
 
     try {
-      const locObj = locations.find(l => l.name === selectedLocation || l.dbName === selectedLocation);
-      const dbLocation = locObj?.dbName || selectedLocation;
+      let availableLocations = locations;
+      let chosenLocValue = selectedLocation;
+
+      // Handle immediate Enter key press before debounce resolves
+      if (availableLocations.length === 0) {
+        const { data: resolved } = await api.post(
+          '/sellers/resolve-locations',
+          { email: email.trim(), password },
+          { headers: { 'x-location': 'global' } }
+        );
+        availableLocations = Array.isArray(resolved?.locations) ? resolved.locations : [];
+        setLocations(availableLocations);
+        setLocationResolved(true);
+
+        if (availableLocations.length === 0) {
+          setError('Invalid email or password');
+          setLoading(false);
+          return;
+        }
+
+        if (availableLocations.length === 1) {
+          chosenLocValue = availableLocations[0].dbName || availableLocations[0].name || '';
+          setSelectedLocation(chosenLocValue);
+        } else if (!chosenLocValue) {
+          setError('Please select your assigned location');
+          setLoading(false);
+          return;
+        }
+      }
+
+      if (!chosenLocValue) {
+        setError('Please select your assigned location');
+        setLoading(false);
+        return;
+      }
+
+      const locObj = availableLocations.find(
+        (l) => l.dbName === chosenLocValue || l.name === chosenLocValue
+      );
+      const dbLocation = locObj?.dbName || locObj?.name || chosenLocValue;
 
       const { data } = await api.post('/sellers/login', {
         email: email.trim(),
         password,
-        location: dbLocation
+        location: dbLocation,
+        dbName: locObj?.dbName || dbLocation,
+        locationId: locObj?._id || undefined
       }, {
         headers: { 'x-location': dbLocation }
       });
+
       localStorage.setItem('zudo_seller_token', data.token);
       localStorage.setItem('zudo_seller_user', JSON.stringify(data));
-      // Use the actual location where the backend found the seller, or fallback to dbLocation
       const actualLocation = data.dbName ? data.dbName.replace('zudo-', '') : dbLocation;
       localStorage.setItem('zudo_seller_location', actualLocation);
 
@@ -181,25 +239,44 @@ const Login = () => {
             </button>
           </div>
 
-          <div style={{ position: 'relative' }}>
-            <Store style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} size={20} />
-            <select
-              className="input-field"
-              style={{ paddingLeft: '48px', appearance: 'none' }}
-              required
-              value={selectedLocation}
-              onChange={(e) => {
-                setSelectedLocation(e.target.value);
-                setError('');
-              }}
-              disabled={fetchingLocations}
-            >
-              <option value="" disabled>Select Location</option>
-              {locations.map(loc => (
-                <option key={loc._id} value={loc.name}>{loc.city} ({loc.name})</option>
-              ))}
-            </select>
+          <div>
+            <div style={{ position: 'relative' }}>
+              <Store style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} size={20} />
+              <select
+                className="input-field"
+                style={{ paddingLeft: '48px', appearance: 'none' }}
+                required
+                value={selectedLocation}
+                onChange={(e) => {
+                  setSelectedLocation(e.target.value);
+                  setError('');
+                }}
+                disabled={resolvingLocations || locations.length === 0}
+              >
+                <option value="" disabled>
+                  {resolvingLocations
+                    ? 'Checking assigned location...'
+                    : locations.length === 0
+                      ? 'Enter email & password to load location'
+                      : 'Select Location'}
+                </option>
+                {locations.map(loc => {
+                  const val = loc.dbName || loc.name;
+                  return (
+                    <option key={loc._id} value={val}>
+                      {loc.city} ({loc.dbName || loc.name})
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
+            {locationResolved && !resolvingLocations && locations.length === 0 && email.trim() && password && (
+              <p style={{ fontSize: '12px', color: '#f59e0b', marginTop: '6px', marginBottom: 0 }}>
+                No assigned location found for this email and password.
+              </p>
+            )}
           </div>
+
           <button type="submit" className="btn-primary" style={{ marginTop: '12px', height: '50px' }} disabled={loading}>
             {loading ? <Loader2 className="animate-spin" /> : 'Login to Dashboard'}
           </button>
