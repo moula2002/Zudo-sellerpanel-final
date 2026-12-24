@@ -143,15 +143,17 @@ const EditProduct = () => {
         setPackagingOptions(mergedPkgOptions);
 
         const loadedMeasCustom = Array.isArray(p.customMeasurementUnits)
-          ? p.customMeasurementUnits.map(u => String(u || '').trim().toUpperCase()).filter(u => u && !DEFAULT_MEASUREMENTS.includes(u) && u !== 'BAG' && u !== 'BOX')
+          ? p.customMeasurementUnits.map(u => String(u || '').trim().toUpperCase()).filter(u => u && !DEFAULT_MEASUREMENTS.includes(u) && u !== 'BAG' && u !== 'BOX' && u !== 'G')
           : [];
         const globalCustomMeas = Array.isArray(customRes.data?.measurementUnits || customRes.data?.variantUnits)
-          ? (customRes.data.measurementUnits || customRes.data.variantUnits).map(u => String(u || '').trim().toUpperCase()).filter(u => u && !DEFAULT_MEASUREMENTS.includes(u) && u !== 'BAG' && u !== 'BOX')
+          ? (customRes.data.measurementUnits || customRes.data.variantUnits).map(u => String(u || '').trim().toUpperCase()).filter(u => u && !DEFAULT_MEASUREMENTS.includes(u) && u !== 'BAG' && u !== 'BOX' && u !== 'G')
           : [];
         const rawMeasVal = (p.measurementBasis || p.measurementUnit || 'KG').toString().trim().toUpperCase();
-        const loadedMeasVal = (rawMeasVal === 'BAG' || rawMeasVal === 'BOX') ? 'KG' : rawMeasVal;
+        const loadedMeasVal = (rawMeasVal === 'BAG' || rawMeasVal === 'BOX')
+          ? 'KG'
+          : (rawMeasVal === 'G' && [...loadedMeasCustom, ...globalCustomMeas].includes('GRAM') ? 'GRAM' : rawMeasVal);
         const mergedMeasOptions = Array.from(new Set([...DEFAULT_MEASUREMENTS, ...loadedMeasCustom, ...globalCustomMeas, loadedMeasVal]))
-          .filter(u => u && u !== 'BAG' && u !== 'BOX');
+          .filter(u => u && u !== 'BAG' && u !== 'BOX' && u !== 'G');
         setMeasurementOptions(mergedMeasOptions);
 
         const loadedPackaging = (p.packagingType || loadedUnit || 'BAG').toUpperCase();

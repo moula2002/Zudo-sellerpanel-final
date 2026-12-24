@@ -105,8 +105,8 @@ const AddProduct = () => {
         if (Array.isArray(measList)) {
           const filteredMeas = measList
             .map(u => String(u || '').trim().toUpperCase())
-            .filter(u => u && !DEFAULT_MEASUREMENTS.includes(u) && u !== 'BAG' && u !== 'BOX');
-          setMeasurementOptions(Array.from(new Set([...DEFAULT_MEASUREMENTS, ...filteredMeas])).filter(u => u !== 'BAG' && u !== 'BOX'));
+            .filter(u => u && !DEFAULT_MEASUREMENTS.includes(u) && u !== 'BAG' && u !== 'BOX' && u !== 'G');
+          setMeasurementOptions(Array.from(new Set([...DEFAULT_MEASUREMENTS, ...filteredMeas])).filter(u => u !== 'BAG' && u !== 'BOX' && u !== 'G'));
         }
         
         // Auto-populate logged-in seller's ID and details
