@@ -32,7 +32,7 @@ const EditProduct = () => {
     b2bPrice: '',
     priceBasis: 'per_package',
     commissionType: 'flat',
-    commissionValue: '2',
+    commissionValue: '0',
     minOrderQuantity: '1',
     moq: '1',
     unit: 'BAG',
@@ -106,8 +106,12 @@ const EditProduct = () => {
           api.get('/commissions').catch(() => ({ data: [] })),
           api.get('/products/custom-units').catch(() => ({ data: { mainUnits: [], variantUnits: [] } }))
         ]);
+        const rawLoadedComms = commRes.data;
+        const loadedComms = Array.isArray(rawLoadedComms)
+          ? rawLoadedComms
+          : (rawLoadedComms?.commissions || rawLoadedComms?.data || []);
         setCategories(catRes.data || []);
-        setCommissions(commRes.data || []);
+        setCommissions(loadedComms);
         const p = productRes.data;
 
         // Resolve base wholesale selling price
@@ -121,10 +125,10 @@ const EditProduct = () => {
                 ? String(p.sellerPricePerBaseUnit)
                 : String(p.b2bPrice || p.price || ''))));
 
-        const commType = p.commissionType || 'flat';
-        const commVal = p.commissionValue !== undefined && p.commissionValue !== null
-          ? String(p.commissionValue)
-          : '2';
+        const pCatId = p.categoryId?._id || p.categoryId || '';
+        const pCatName = p.categoryId?.name || (catRes.data || []).find(c => String(c._id) === String(pCatId))?.name || null;
+        const activeLoadedComms = loadedComms.filter(c => c.commissionStatus !== 'Inactive');
+        const sellerPin = getSellerPincode();
 
         const rawLoadedUnit = (p.unit || p.packagingType || 'BAG').toString().trim().toUpperCase();
         const loadedUnit = (rawLoadedUnit === 'KG' || rawLoadedUnit === 'LITRE' || rawLoadedUnit === 'LTR') ? 'BAG' : (rawLoadedUnit || 'BAG');
@@ -153,6 +157,13 @@ const EditProduct = () => {
         const loadedPackaging = (p.packagingType || loadedUnit || 'BAG').toUpperCase();
         const loadedMeas = loadedMeasVal;
         const loadedPriceBasis = p.priceBasis || (p.isPackagePrice !== undefined ? (p.isPackagePrice ? 'per_package' : 'per_unit') : 'per_package');
+
+        const activeRule =
+          (loadedMeas ? findCategoryCommission(activeLoadedComms, pCatId, loadedMeas, pCatName, sellerPin) : null) ||
+          (loadedPackaging ? findCategoryCommission(activeLoadedComms, pCatId, loadedPackaging, pCatName, sellerPin) : null) ||
+          findCategoryCommission(activeLoadedComms, pCatId, null, pCatName, sellerPin);
+        const commType = activeRule?.commissionType === 'percentage' ? 'percentage' : 'flat';
+        const commVal = activeRule ? String(Number(activeRule.commissionValue) || 0) : '0';
 
         let resolvedUnitSize = Number(p.unitSize);
         if (!resolvedUnitSize || resolvedUnitSize <= 1) {
@@ -342,17 +353,20 @@ const EditProduct = () => {
     }
   };
 
-  // Sync with Admin category commission if seller changes Category or Unit
-  const handleCategoryOrUnitChange = (catId, unitStr) => {
+  // Sync with active Admin category commission if seller changes Category, Packaging Unit, or Measurement Basis
+  const handleCategoryOrUnitChange = (catId, unitStr, measStr = formData.measurementBasis || formData.measurementUnit) => {
     const sellerPin = getSellerPincode();
-    const rule = findCategoryCommission(commissions, catId, unitStr, null, sellerPin);
-    if (rule) {
-      setFormData(prev => ({
-        ...prev,
-        commissionType: rule.commissionType || 'flat',
-        commissionValue: rule.commissionValue !== undefined ? String(rule.commissionValue) : '2'
-      }));
-    }
+    const activeComms = (Array.isArray(commissions) ? commissions : []).filter(c => c.commissionStatus !== 'Inactive');
+    const catName = categories.find(c => String(c._id) === String(catId))?.name || null;
+    const rule =
+      (measStr ? findCategoryCommission(activeComms, catId, measStr, catName, sellerPin) : null) ||
+      (unitStr ? findCategoryCommission(activeComms, catId, unitStr, catName, sellerPin) : null) ||
+      findCategoryCommission(activeComms, catId, null, catName, sellerPin);
+    setFormData(prev => ({
+      ...prev,
+      commissionType: rule?.commissionType === 'percentage' ? 'percentage' : 'flat',
+      commissionValue: rule ? String(Number(rule.commissionValue) || 0) : '0'
+    }));
   };
 
   const handleImageChange = (e) => {
@@ -1027,6 +1041,7 @@ const EditProduct = () => {
                       } else {
                         const val = e.target.value;
                         setFormData(prev => ({ ...prev, unit: val, packagingType: val }));
+                        handleCategoryOrUnitChange(formData.categoryId, val, formData.measurementBasis || formData.measurementUnit);
                       }
                     }}
                     required
@@ -1063,6 +1078,7 @@ const EditProduct = () => {
                       } else {
                         const val = e.target.value;
                         setFormData(prev => ({ ...prev, measurementUnit: val, measurementBasis: val.toUpperCase() }));
+                        handleCategoryOrUnitChange(formData.categoryId, formData.unit, val.toUpperCase());
                       }
                     }}
                     required
@@ -1502,8 +1518,8 @@ const EditProduct = () => {
                     value={formData.categoryId}
                     onChange={e => {
                       const newCatId = e.target.value;
-                      setFormData({ ...formData, categoryId: newCatId, subCategoryId: '' });
-                      handleCategoryOrUnitChange(newCatId, formData.unit);
+                      setFormData(prev => ({ ...prev, categoryId: newCatId, subCategoryId: '' }));
+                      handleCategoryOrUnitChange(newCatId, formData.unit, formData.measurementBasis || formData.measurementUnit);
                     }}
                     required
                     style={{ height: '50px', cursor: 'pointer' }}
