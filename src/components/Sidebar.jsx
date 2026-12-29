@@ -69,6 +69,7 @@ const Sidebar = ({ isOpen, onClose }) => {
   const handleLogout = () => {
     localStorage.removeItem('zudo_seller_token');
     localStorage.removeItem('zudo_seller_user');
+    localStorage.removeItem('zudo_seller_location');
     navigate('/login');
   };
 

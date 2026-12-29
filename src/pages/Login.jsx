@@ -1,7 +1,15 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../utils/api';
 import { Mail, Lock, Loader2, Store, Eye, EyeOff } from 'lucide-react';
+
+const getLocationValue = (loc) => {
+  if (!loc) return '';
+  if (loc.dbName) return String(loc.dbName).trim();
+  if (loc.name) return String(loc.name).trim();
+  if (loc.city) return `zudo-${String(loc.city).trim().toLowerCase().replace(/\s+/g, '-')}`;
+  return loc._id ? String(loc._id) : '';
+};
 
 const Login = () => {
   const [email, setEmail] = useState('');
@@ -15,38 +23,40 @@ const Login = () => {
   const [locationResolved, setLocationResolved] = useState(false);
   const navigate = useNavigate();
 
+  const resetResolvedLocations = () => {
+    setLocations([]);
+    setSelectedLocation('');
+    setLocationResolved(false);
+  };
+
   // Resolve ONLY the location(s) assigned by Admin when seller enters email and password
   useEffect(() => {
     const cleanEmail = email.trim();
     if (!cleanEmail || !cleanEmail.includes('@') || !password) {
-      setLocations([]);
-      setSelectedLocation('');
-      setLocationResolved(false);
-      setResolvingLocations(false);
       return;
     }
 
     let cancelled = false;
-    setResolvingLocations(true);
     const timer = setTimeout(async () => {
+      setResolvingLocations(true);
       try {
         const { data } = await api.post(
           '/sellers/resolve-locations',
           { email: cleanEmail, password },
-          { headers: { 'x-location': 'global' } }
+          { headers: { 'x-location': 'global', 'x-tenant-id': 'global' } }
         );
         if (cancelled) return;
         const matched = Array.isArray(data?.locations) ? data.locations : [];
         setLocations(matched);
         setLocationResolved(true);
         if (matched.length === 1) {
-          setSelectedLocation(matched[0].dbName || matched[0].name || '');
+          setSelectedLocation(getLocationValue(matched[0]));
         } else {
           setSelectedLocation((prev) =>
-            matched.some((l) => (l.dbName || l.name) === prev) ? prev : ''
+            matched.some((l) => getLocationValue(l) === prev) ? prev : ''
           );
         }
-      } catch (err) {
+      } catch {
         if (!cancelled) {
           setLocations([]);
           setSelectedLocation('');
@@ -62,6 +72,7 @@ const Login = () => {
     return () => {
       cancelled = true;
       clearTimeout(timer);
+      setResolvingLocations(false);
     };
   }, [email, password]);
 
@@ -70,8 +81,10 @@ const Login = () => {
     setLoading(true);
     setError('');
 
-    // Clear any existing token to prevent the backend from rejecting the login request due to an expired token
+    // Clear any existing auth/location state to prevent stale tokens or branch headers on login
     localStorage.removeItem('zudo_seller_token');
+    localStorage.removeItem('zudo_seller_user');
+    localStorage.removeItem('zudo_seller_location');
 
     try {
       let availableLocations = locations;
@@ -82,7 +95,7 @@ const Login = () => {
         const { data: resolved } = await api.post(
           '/sellers/resolve-locations',
           { email: email.trim(), password },
-          { headers: { 'x-location': 'global' } }
+          { headers: { 'x-location': 'global', 'x-tenant-id': 'global' } }
         );
         availableLocations = Array.isArray(resolved?.locations) ? resolved.locations : [];
         setLocations(availableLocations);
@@ -95,7 +108,7 @@ const Login = () => {
         }
 
         if (availableLocations.length === 1) {
-          chosenLocValue = availableLocations[0].dbName || availableLocations[0].name || '';
+          chosenLocValue = getLocationValue(availableLocations[0]);
           setSelectedLocation(chosenLocValue);
         } else if (!chosenLocValue) {
           setError('Please select your assigned location');
@@ -111,9 +124,9 @@ const Login = () => {
       }
 
       const locObj = availableLocations.find(
-        (l) => l.dbName === chosenLocValue || l.name === chosenLocValue
+        (l) => getLocationValue(l) === chosenLocValue || String(l._id) === chosenLocValue
       );
-      const dbLocation = locObj?.dbName || locObj?.name || chosenLocValue;
+      const dbLocation = getLocationValue(locObj) || chosenLocValue;
 
       const { data } = await api.post('/sellers/login', {
         email: email.trim(),
@@ -122,12 +135,15 @@ const Login = () => {
         dbName: locObj?.dbName || dbLocation,
         locationId: locObj?._id || undefined
       }, {
-        headers: { 'x-location': dbLocation }
+        headers: {
+          'x-location': dbLocation,
+          'x-tenant-id': locObj?._id || dbLocation
+        }
       });
 
       localStorage.setItem('zudo_seller_token', data.token);
       localStorage.setItem('zudo_seller_user', JSON.stringify(data));
-      const actualLocation = data.dbName ? data.dbName.replace('zudo-', '') : dbLocation;
+      const actualLocation = data.dbName || dbLocation;
       localStorage.setItem('zudo_seller_location', actualLocation);
 
       if (!data.isProfileComplete) {
@@ -200,6 +216,7 @@ const Login = () => {
               value={email}
               onChange={(e) => {
                 setEmail(e.target.value);
+                resetResolvedLocations();
                 setError('');
               }}
             />
@@ -215,6 +232,7 @@ const Login = () => {
               value={password}
               onChange={(e) => {
                 setPassword(e.target.value);
+                resetResolvedLocations();
                 setError('');
               }}
             />
@@ -261,10 +279,10 @@ const Login = () => {
                       : 'Select Location'}
                 </option>
                 {locations.map(loc => {
-                  const val = loc.dbName || loc.name;
+                  const val = getLocationValue(loc);
                   return (
-                    <option key={loc._id} value={val}>
-                      {loc.city} ({loc.dbName || loc.name})
+                    <option key={loc._id || val} value={val}>
+                      {loc.city || val} ({val})
                     </option>
                   );
                 })}
