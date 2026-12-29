@@ -42,8 +42,7 @@ const Login = () => {
       try {
         const { data } = await api.post(
           '/sellers/resolve-locations',
-          { email: cleanEmail, password },
-          { headers: { 'x-location': 'global', 'x-tenant-id': 'global' } }
+          { email: cleanEmail, password }
         );
         if (cancelled) return;
         const matched = Array.isArray(data?.locations) ? data.locations : [];
@@ -94,8 +93,7 @@ const Login = () => {
       if (availableLocations.length === 0) {
         const { data: resolved } = await api.post(
           '/sellers/resolve-locations',
-          { email: email.trim(), password },
-          { headers: { 'x-location': 'global', 'x-tenant-id': 'global' } }
+          { email: email.trim(), password }
         );
         availableLocations = Array.isArray(resolved?.locations) ? resolved.locations : [];
         setLocations(availableLocations);

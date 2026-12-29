@@ -31,8 +31,12 @@ const setupInterceptors = (instance) => {
       config.headers.Authorization = `Bearer ${token}`;
     }
 
+    const isAuthPrecheck =
+      config.url?.includes('/sellers/resolve-locations') ||
+      config.url?.includes('/sellers/login');
+
     const location = localStorage.getItem('zudo_seller_location');
-    if (location && !config.headers['x-location']) {
+    if (location && !isAuthPrecheck && !config.headers['x-location']) {
       config.headers['x-location'] = location;
     }
     return config;
