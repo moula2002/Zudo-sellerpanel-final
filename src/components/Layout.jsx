@@ -6,8 +6,27 @@ import { getImageUrl } from '../utils/api';
 
 const Layout = ({ children }) => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem('zudo_seller_sidebar_collapsed') === 'true';
+    } catch {
+      return false;
+    }
+  });
   const navigate = useNavigate();
   const location = useLocation();
+
+  const handleToggleCollapse = () => {
+    setIsCollapsed(prev => {
+      const next = !prev;
+      try {
+        localStorage.setItem('zudo_seller_sidebar_collapsed', String(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
 
   const [user, setUser] = useState(null);
 
@@ -91,7 +110,12 @@ const Layout = ({ children }) => {
         </button>
       </div>
 
-      <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
+      <Sidebar
+        isOpen={isSidebarOpen}
+        onClose={() => setIsSidebarOpen(false)}
+        isCollapsed={isCollapsed}
+        onToggleCollapse={handleToggleCollapse}
+      />
       
       <main style={{ 
         flex: 1, 
@@ -104,8 +128,8 @@ const Layout = ({ children }) => {
           {`
             @media (min-width: 1025px) {
               .main-content {
-                margin-left: 280px;
-                width: calc(100% - 280px) !important;
+                margin-left: ${isCollapsed ? '84px' : '280px'};
+                width: calc(100% - ${isCollapsed ? '84px' : '280px'}) !important;
               }
             }
             @media (max-width: 1024px) {
