@@ -4,6 +4,7 @@ import { RefreshCcw, Search, User, MapPin, Package, AlertCircle, Calendar, Exter
 import Layout from '../components/Layout';
 import { formatOrderNumber } from '../utils/orderFormat';
 import { getOrderStatusStyle } from '../utils/statusColors';
+import { useSocket } from '../context/SocketContext';
 
 export const getReturnStatusConfig = (status) => {
   const s = String(status || '').trim().toLowerCase();
@@ -44,10 +45,11 @@ const Returns = () => {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedReturn, setSelectedReturn] = useState(null);
+  const { refreshFlag } = useSocket();
 
   useEffect(() => {
     fetchReturns();
-  }, []);
+  }, [refreshFlag]);
 
   const fetchReturns = async () => {
     try {

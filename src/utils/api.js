@@ -13,6 +13,7 @@ const PRODUCTION_DOMAIN = 'https://snbtradingco.in';
 export const BASE_URL = isLocal ? '/api' : `${PRODUCTION_DOMAIN}/api`;
 export const UPLOAD_URL = BASE_URL;
 export const IMAGE_BASE_URL = PRODUCTION_DOMAIN;
+export const SOCKET_URL = isLocal ? (typeof window !== 'undefined' ? window.location.origin : '') : PRODUCTION_DOMAIN;
 
 const api = axios.create({
   baseURL: BASE_URL,
@@ -60,6 +61,7 @@ const setupInterceptors = (instance) => {
         localStorage.removeItem('zudo_seller_token');
         localStorage.removeItem('zudo_seller_user');
         localStorage.removeItem('zudo_seller_location');
+        window.dispatchEvent(new Event('sellerAuthChange'));
         window.location.href = '/login';
       }
       return Promise.reject(error);

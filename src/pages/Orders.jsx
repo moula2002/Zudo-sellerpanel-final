@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import Layout from '../components/Layout';
 import { formatOrderNumber } from '../utils/orderFormat';
+import { useSocket } from '../context/SocketContext';
 import { getOrderStatusStyle } from '../utils/statusColors';
 
 const StatusBadge = ({ status }) => {
@@ -346,6 +347,8 @@ const Orders = () => {
     );
   };
 
+  const { refreshFlag } = useSocket();
+
   useEffect(() => {
     fetchOrders();
     const interval = setInterval(fetchOrders, 10000);
@@ -356,6 +359,12 @@ const Orders = () => {
       window.removeEventListener('focus', handleFocus);
     };
   }, []);
+
+  useEffect(() => {
+    if (refreshFlag > 0) {
+      fetchOrders();
+    }
+  }, [refreshFlag]);
 
   const currentSellerId = (() => {
     try {

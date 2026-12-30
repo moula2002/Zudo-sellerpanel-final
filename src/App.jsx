@@ -20,6 +20,7 @@ import Categories from './pages/Categories';
 import SubCategories from './pages/SubCategories';
 
 import { ThemeProvider } from './utils/ThemeContext';
+import { SocketProvider } from './context/SocketContext';
 
 const ProtectedRoute = ({ children }) => {
   const token = localStorage.getItem('zudo_seller_token');
@@ -29,7 +30,8 @@ const ProtectedRoute = ({ children }) => {
 function App() {
   return (
     <ThemeProvider>
-      <Router>
+      <SocketProvider>
+        <Router>
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route 
@@ -194,7 +196,8 @@ function App() {
         />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-    </Router>
+        </Router>
+      </SocketProvider>
     </ThemeProvider>
   );
 }

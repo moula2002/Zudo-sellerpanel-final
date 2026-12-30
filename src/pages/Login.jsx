@@ -143,6 +143,7 @@ const Login = () => {
       localStorage.setItem('zudo_seller_user', JSON.stringify(data));
       const actualLocation = data.dbName || dbLocation;
       localStorage.setItem('zudo_seller_location', actualLocation);
+      window.dispatchEvent(new Event('sellerAuthChange'));
 
       if (!data.isProfileComplete) {
         navigate('/complete-profile');

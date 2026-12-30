@@ -5,6 +5,7 @@ import {
   RefreshCw, Upload, X, Eye, Image as ImageIcon, ExternalLink, Trash2, Layers 
 } from 'lucide-react';
 import Layout from '../components/Layout';
+import { useSocket } from '../context/SocketContext';
 
 const ALLOWED_FILE_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'application/pdf'];
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
@@ -106,12 +107,13 @@ const Invoices = () => {
 
   // Refs for hidden file inputs per invoice entry
   const fileInputRefs = useRef({});
+  const { refreshFlag } = useSocket();
 
   useEffect(() => {
     fetchInvoices();
     fetchOrders();
     fetchNextNumber();
-  }, []);
+  }, [refreshFlag]);
 
   // Clean up blob URLs on unmount
   useEffect(() => {

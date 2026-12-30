@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import api, { getImageUrl } from '../utils/api';
 import { Store, MapPin, Phone, Building2, Package, ShoppingBag, TrendingUp, Plus, ArrowRight, Boxes, AlertTriangle } from 'lucide-react';
 import Layout from '../components/Layout';
+import { useSocket } from '../context/SocketContext';
 
 const StatCard = ({ icon: Icon, label, value, color, onClick, subtext }) => (
   <div 
@@ -79,6 +80,7 @@ const Dashboard = () => {
   });
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
+  const { refreshFlag } = useSocket();
 
   useEffect(() => {
     const fetchData = async () => {
@@ -124,7 +126,7 @@ const Dashboard = () => {
       }
     };
     fetchData();
-  }, [navigate]);
+  }, [navigate, refreshFlag]);
 
   if (loading) return (
     <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>

@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import Layout from '../components/Layout';
 import api from '../utils/api';
+import { useSocket } from '../context/SocketContext';
 import { getOrderStatusStyle, StatusPill } from '../utils/statusColors';
 
 const HISTORY_API_ENABLED = import.meta.env.VITE_SELLER_HISTORY_API_ENABLED !== 'false';
@@ -803,6 +804,14 @@ const History = () => {
     }, 350);
     return () => window.clearTimeout(timer);
   }, [search]);
+
+  const { refreshFlag } = useSocket();
+
+  useEffect(() => {
+    if (refreshFlag > 0) {
+      setRetryKey(current => current + 1);
+    }
+  }, [refreshFlag]);
 
   useEffect(() => {
     const handleRefresh = () => {

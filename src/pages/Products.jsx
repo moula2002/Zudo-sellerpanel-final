@@ -4,6 +4,7 @@ import api, { IMAGE_BASE_URL, getImageUrl } from '../utils/api';
 import { calculateB2bPricing } from '../utils/pricing';
 import { Package, Plus, Search, Filter, MoreVertical, Edit2, Trash2, Eye, X, IndianRupee, Percent } from 'lucide-react';
 import Layout from '../components/Layout';
+import { useSocket } from '../context/SocketContext';
 
 // Helper to resolve the Base Price set by the seller (package selling price) for display in listing and details modal
 export const getDisplaySellerPrice = (product) => {
@@ -418,11 +419,12 @@ const Products = () => {
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [deleteModalData, setDeleteModalData] = useState({ show: false, productId: null, productName: '' });
   const navigate = useNavigate();
+  const { refreshFlag } = useSocket();
 
   useEffect(() => {
     fetchProducts();
     fetchCategories();
-  }, []);
+  }, [refreshFlag]);
 
   const fetchProducts = async () => {
     try {

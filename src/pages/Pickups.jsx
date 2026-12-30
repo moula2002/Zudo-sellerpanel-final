@@ -3,6 +3,7 @@ import api from '../utils/api';
 import { Truck, Package, CheckCircle, AlertCircle, User, FileText, Phone, RefreshCw, Printer } from 'lucide-react';
 import Layout from '../components/Layout';
 import { formatOrderNumber } from '../utils/orderFormat';
+import { useSocket } from '../context/SocketContext';
 
 const completedPickupStatuses = new Set([
   'Picked Up',
@@ -286,6 +287,7 @@ const Pickups = () => {
   const [filterType, setFilterType] = useState('All');
   const [retryKey, setRetryKey] = useState(0);
   const [selectedPickupIds, setSelectedPickupIds] = useState([]);
+  const { refreshFlag } = useSocket();
 
   useEffect(() => {
     let active = true;
@@ -343,7 +345,7 @@ const Pickups = () => {
     return () => {
       active = false;
     };
-  }, [retryKey]);
+  }, [retryKey, refreshFlag]);
 
   const renderPickupSlipMarkup = (pickup, isBulk = false) => {
     const driver = pickup.driver;
