@@ -21,6 +21,7 @@ import SubCategories from './pages/SubCategories';
 
 import { ThemeProvider } from './utils/ThemeContext';
 import { SocketProvider } from './context/SocketContext';
+import OfflineBanner from './components/OfflineBanner';
 
 const ProtectedRoute = ({ children }) => {
   const token = localStorage.getItem('zudo_seller_token');
@@ -31,6 +32,7 @@ function App() {
   return (
     <ThemeProvider>
       <SocketProvider>
+        <OfflineBanner />
         <Router>
       <Routes>
         <Route path="/login" element={<Login />} />
