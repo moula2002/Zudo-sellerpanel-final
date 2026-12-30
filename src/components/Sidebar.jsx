@@ -133,7 +133,7 @@ const Sidebar = ({ isOpen, onClose }) => {
         </style>
 
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '10px 0 20px 0' }}>
-          <img src="/logo.png" alt="Zudo Logo" style={{ maxWidth: '160px', height: 'auto', objectFit: 'contain', marginBottom: '16px' }} />
+          <img src="/logo.png" alt="Zudo Logo" className="zudo-brand-logo" style={{ maxWidth: '160px', height: 'auto', objectFit: 'contain', marginBottom: '16px' }} />
           {seller && (
             <div style={{
               background: 'rgba(99, 102, 241, 0.1)',

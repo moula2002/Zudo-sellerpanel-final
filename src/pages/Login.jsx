@@ -175,6 +175,7 @@ const Login = () => {
           <img
             src="/logo.png"
             alt="Logo"
+            className="zudo-brand-logo"
             style={{
               width: '80px',
               height: '80px',

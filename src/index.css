@@ -159,3 +159,11 @@ select.input-field option {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+.zudo-brand-logo {
+  filter: brightness(0) invert(1);
+}
+
+html.light-mode .zudo-brand-logo {
+  filter: none;
+}

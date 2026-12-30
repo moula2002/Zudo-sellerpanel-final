@@ -49,6 +49,7 @@ const Layout = ({ children }) => {
           <img 
             src="/logo.png" 
             alt="Zudo Logo" 
+            className="zudo-brand-logo"
             style={{ 
               height: '40px',
               width: 'auto',
